@@ -424,7 +424,7 @@ function saveDraft(){const d={};for(const sb in S.data){d[sb]={};for(const k in 
 /* ---------- 엑셀 · 메일 ---------- */
 const XS=k=>(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10))-Date.UTC(1899,11,30))/864e5;
 const TS=t=>{if(!t)return null;const[h,m]=t.split(":").map(Number);return(h*60+m)/1440};
-const fname=()=>`상주원근태관리_${S.start.replaceAll("-","")}-${S.end.replaceAll("-","")}.xls`;
+const fname=()=>`Attendance_${S.start.replaceAll("-","")}-${S.end.replaceAll("-","")}.xls`; // 아이폰 공유 시 한글 파일명이 자모로 깨져서 영문 사용
 function makeXls(){const r=rows();if(!r.length){note("내보낼 근무 행이 없어요.");return null}learn();
   return new File([XLSW.build(TPL,r.map(x=>[x.sb,XS(x.k),x.sh,TS(x.in),TS(x.out)]))],fname(),{type:"application/vnd.ms-excel"})}
 function download(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
