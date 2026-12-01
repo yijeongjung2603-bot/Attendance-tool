@@ -120,7 +120,7 @@ const V0=.0624,RH=.03025;
 const RW_=1100,RH_=1461;
 function gray(img,maxSide,rot){rot=((rot||0)%360+360)%360;const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const k=Math.min(1,maxSide/Math.max(iw,ih));const sw=Math.round(iw*k),sh=Math.round(ih*k);const sideways=rot===90||rot===270;const w=sideways?sh:sw,h=sideways?sw:sh;
   const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.rotate(rot*Math.PI/180);x.drawImage(img,-sw/2,-sh/2,sw,sh);x.setTransform(1,0,0,1,0,0);
-  const d=x.getImageData(0,0,w,h).data;const g=new Uint8ClampedArray(w*h);for(let i=0;i<w*h;i++)g[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000;return{g,w,h,canvas:c}}
+  const d=x.getImageData(0,0,w,h).data;const g=new Uint8ClampedArray(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);g[i]=(r*299+gg*587+b*114)/1000+(mx-mn)*.8} /* 형광펜(채도 높은 색)은 종이로 취급 */return{g,w,h,canvas:c}}
 function down(G,max){const k=Math.max(1,Math.ceil(Math.max(G.w,G.h)/max));const w=Math.floor(G.w/k),h=Math.floor(G.h/k);const g=new Uint8ClampedArray(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0;for(let j=0;j<k;j++)for(let i=0;i<k;i++)s+=G.g[(y*k+j)*G.w+x*k+i];g[y*w+x]=s/(k*k)}return{g,w,h,k}}
 function corners(G){const D=down(G,1400),{g,w,h}=D;const I=new Float64Array((w+1)*(h+1));
@@ -163,7 +163,41 @@ function rectify(G,P){const T=homog(P);const out=new Uint8ClampedArray(RW_*RH_);
   for(let j=0;j<RH_;j++){const v=j/(RH_-1);for(let i=0;i<RW_;i++){const[x,y]=T(i/(RW_-1),v);const X=Math.floor(x),Y=Math.floor(y);
     if(X<0||Y<0||X>=G.w-1||Y>=G.h-1){out[j*RW_+i]=255;continue}const fx=x-X,fy=y-Y,p=Y*G.w+X;
     out[j*RW_+i]=G.g[p]*(1-fx)*(1-fy)+G.g[p+1]*fx*(1-fy)+G.g[p+G.w]*(1-fx)*fy+G.g[p+G.w+1]*fx*fy}}return{g:out,w:RW_,h:RH_}}
-function box(day,col){return{x0:Math.round(COLX[col]*RW_),x1:Math.round(COLX[col+1]*RW_),y0:Math.round((V0+(day-1)*RH)*RH_),y1:Math.round((V0+day*RH)*RH_)}}
+let LN=null; // 사진별로 찾은 실제 가로줄 위치 [열][줄번호]
+function box(day,col){const x0=Math.round(COLX[col]*RW_),x1=Math.round(COLX[col+1]*RW_);if(LN&&LN[col])return{x0,x1,y0:LN[col][day-1],y1:LN[col][day]};return{x0,x1,y0:Math.round((V0+(day-1)*RH)*RH_),y1:Math.round((V0+day*RH)*RH_)}}
+function findLines(R){ // 32개 가로줄을 전체 폭에서 한꺼번에 맞춘 뒤(위치·간격), 열마다 미세 보정
+  const rh=RH*RH_,E0=V0*RH_;const P=[];
+  for(let c=0;c<8;c++){const xa=Math.round((COLX[c]+(COLX[c+1]-COLX[c])*.1)*RW_),xb=Math.round((COLX[c+1]-(COLX[c+1]-COLX[c])*.1)*RW_);
+    const col=[];for(let y=0;y<R.h;y+=3)for(let x=xa;x<xb;x+=3)col.push(R.g[y*R.w+x]);col.sort((a,b)=>a-b);const bg=col[Math.floor(col.length*.7)];const th=bg-Math.max(25,(bg-col[Math.floor(col.length*.003)])*.3);
+    const pr=new Float32Array(R.h);for(let y=0;y<R.h;y++){let n=0,t=0;for(let x=xa;x<xb;x+=2){t++;if(R.g[y*R.w+x]<th)n++}pr[y]=n/t}
+    const sm=new Float32Array(R.h);for(let y=1;y<R.h-1;y++)sm[y]=Math.max(pr[y-1],pr[y],pr[y+1]);P.push(sm)}
+  const all=new Float32Array(R.h);for(let y=0;y<R.h;y++){let s=0;for(let c=1;c<8;c++)s+=P[c][y];all[y]=s/7}
+  const at=(arr,y)=>{y=Math.round(y);return y>=0&&y<R.h?arr[y]:0};
+  let best={s:-1,a:E0,b:rh};
+  const E31=(V0+31*RH)*RH_;for(let bb=rh*.9;bb<=rh*1.1;bb+=.25)for(let aa=E0-rh*.6;aa<=E0+rh*.6;aa+=1){if(Math.abs(aa+31*bb-E31)>rh*.6)continue;let s=0;
+    for(let k=0;k<=31;k++)s+=at(all,aa+bb*k)*(k===0||k===31?3:1);s-=at(all,aa+bb*32)*3;s-=at(all,aa+bb*15.5)*2;if(s>best.s)best={s,a:aa,b:bb}}
+  const G=k=>best.a+best.b*k;const out=[];
+  for(let c=0;c<8;c++){const L=[];for(let k=0;k<=31;k++){const g=G(k);let by=g,bv=.2;for(let y=Math.round(g-rh*.3);y<=Math.round(g+rh*.3);y++){const v=at(P[c],y)-Math.abs(y-g)/rh*.3;if(v>bv){bv=v;by=y}}L.push(Math.round(by))}
+    // 이웃 줄과 간격이 비정상이면 전체 맞춤값 사용
+    for(let k=1;k<=31;k++)if(L[k]-L[k-1]<rh*.6||L[k]-L[k-1]>rh*1.4)L[k]=Math.round(G(k));out.push(L)}
+  for(let k=0;k<=31;k++){const v=out.map(L=>L[k]).sort((a,b)=>a-b);const med=v[4];for(const L of out)if(Math.abs(L[k]-med)>rh*.3)L[k]=med}
+  return out}
+function inkRows(R,col){ // 칸 안 글씨를 날짜별로 집계(줄에서 끊고, 줄 아래로 처진 조각은 윗줄로)
+  const b0=box(1,col);const xa=b0.x0+Math.round((b0.x1-b0.x0)*.06),xb=b0.x1-Math.round((b0.x1-b0.x0)*.06);const ya=LN[col][0]-4,yb=LN[col][31]+4;const W=xb-xa,H=yb-ya;const rh=RH*RH_;
+  const px=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)px[y*W+x]=R.g[(ya+y)*R.w+xa+x];
+  const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=px[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
+  const r=Math.round(rh*.7);const m=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-r),x1=Math.min(W,x+r+1),y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);
+    const mean=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((x1-x0)*(y1-y0));if(px[y*W+x]<mean-Math.max(22,mean*.14))m[y*W+x]=1}
+  const cut=new Uint8Array(H);for(let k=0;k<=31;k++){const ly=LN[col][k]-ya;for(let d=-3;d<=3;d++)if(ly+d>=0&&ly+d<H)cut[ly+d]=1}
+  for(let y=0;y<H;y++)if(cut[y])for(let x=0;x<W;x++)m[y*W+x]=0;
+  for(let x=0;x<W;x++){let c=0;for(let y=0;y<H;y++)c+=m[y*W+x];if(c>H*.4)for(let y=0;y<H;y++)m[y*W+x]=0}
+  const cs=comps({m,W,H});const amt=new Float32Array(32);const rowOf=y=>{for(let k=1;k<=31;k++)if(y>=LN[col][k-1]-ya&&y<LN[col][k]-ya)return k;return 0};
+  for(const c of cs){if(c.n<5)continue;if((c.y1-c.y0)>rh*.6&&(c.x1-c.x0)<=5)continue;if(c.x0<=1&&(c.x1-c.x0)<=4)continue;if((c.y1-c.y0)<=6&&(c.x1-c.x0)>W*.3)continue;if((c.x1-c.x0)>W*.55&&(c.x1-c.x0)>(c.y1-c.y0)*4)continue;if((c.x1-c.x0)>W*.25&&c.n/(c.x1-c.x0+1)<=4.5)continue;if((c.x1-c.x0)>W*.4&&c.y1+ya>=LN[col][31]-5)continue;if(c.x1>=W-2&&(c.x1-c.x0)<=4)continue;let sy=0;for(const p of c.pts)sy+=Math.floor(p/W);const cy=sy/c.n;let d=rowOf(cy);
+    const topRow=rowOf(c.y0);const touchTop=c.y0>0&&cut[c.y0-1]||(c.y0>2&&cut[c.y0-3]);
+    if(touchTop&&(c.y1-c.y0)<rh*.45&&topRow>1&&d===topRow)d=topRow-1; // 줄 아래로 처진 글씨 조각
+    if(d)amt[d]+=c.n}
+  for(let d=1;d<=31;d++)amt[d]/=((xb-xa)*rh*.8);return amt}
 function cellMask(R,day,col){const b=box(day,col),w=b.x1-b.x0,h=b.y1-b.y0;const mx=Math.round(w*(col===1?.12:.07)),my=Math.round(h*.16);
   const px=[];for(let y=b.y0+my;y<b.y1-my;y++)for(let x=b.x0+mx;x<b.x1-mx;x++)px.push(R.g[y*R.w+x]);
   const srt=[...px].sort((a,b)=>a-b);const bg=srt[Math.floor(srt.length*.8)]||255;const th=bg-Math.max(28,(bg-srt[Math.floor(srt.length*.01)])*.45);
@@ -212,13 +246,16 @@ function digPass(R,day,col,pass){ // 퇴근칸 두번째 숫자: 6(16:00)인지 
   const set=new Set(c.pts);const hh=c.y1-c.y0+1;let runs=0,rows=0;
   for(let y=Math.round(c.y0+hh*.12);y<=Math.round(c.y0+hh*.42);y++){let r=0,prev=0;for(let x=xs?Math.round(xs):c.x0;x<=c.x1;x++){const v=set.has(y*W+x)?1:0;if(v&&!prev)r++;prev=v}if(r){runs+=r;rows++}}
   if(!rows)return R0(null);const avg=runs/rows;AVG=avg;return R0(avg>=1.6?8:avg<=1.2?6:null)}
-const INK=.012;
+const INK=.022;
 function crossInk(R,day,cb){ // 두 칸 경계선을 가로지르는 글씨(메모) 여부
   const b=box(day,cb),h=b.y1-b.y0,bx=b.x0;const ya=Math.round(b.y0+h*.15),yb=Math.round(b.y1-h*.1);const px=[];
   for(let y=ya;y<yb;y++)for(let x=bx-14;x<bx+14;x++)px.push(R.g[y*R.w+x]);const srt=[...px].sort((a,b)=>a-b);const bg=srt[Math.floor(srt.length*.8)];const th=bg-Math.max(28,(bg-srt[Math.floor(srt.length*.01)])*.45);
   let both=0,rows=0;for(let y=ya;y<yb;y++){rows++;let L=0,Rr=0;for(let x=bx-12;x<=bx-4;x++)if(R.g[y*R.w+x]<th)L=1;for(let x=bx+4;x<=bx+12;x++)if(R.g[y*R.w+x]<th)Rr=1;if(L&&Rr)both++}return both/rows>.2}
-function read(R,day){const r={};for(const c of[1,2,3,4,5,6])r[c]=cellMask(R,day,c);
-  const v=c=>r[c].ratio,ink=c=>v(c)>INK;const ins=[1,3,5].filter(ink),outs=[2,4,6].filter(ink);const nInk=ins.length+outs.length;
+function read(R,day){const r={};for(const c of[1,2,3,4,5,6])r[c]=R.AMT?{ratio:R.AMT[c][day]}:cellMask(R,day,c);
+  const v=c=>r[c].ratio,strong=c=>v(c)>(R.TH?R.TH[c]:INK),weak=c=>v(c)>(R.TW?R.TW[c]:INK);
+  const sIn=[1,3,5].some(strong),sOut=[2,4,6].some(strong);
+  const ink=c=>strong(c)||(weak(c)&&([1,3,5].includes(c)?sOut:sIn)&&(c===1||c===3||c===6)); /* 같은 줄 반대쪽이 뚜렷하면 흐린 글씨도 인정 */
+  const ins=[1,3,5].filter(ink),outs=[2,4,6].filter(ink);const nInk=ins.length+outs.length;
   const OFF=why=>({in:"",out:"",why});
   if(!ins.length)return OFF(outs.length?"출근 시각 없음 → 휴무":"");
   if(nInk>=4)return OFF("메모/줄긋기 → 휴무");
@@ -230,6 +267,7 @@ function read(R,day){const r={};for(const c of[1,2,3,4,5,6])r[c]=cellMask(R,day,
   if(night)return{in:"16:00",out:"02:30"};
   const D=digit68(R,day,oc);return{in:"06:30",out:D.d===8?"18:00":"16:00",d:D.d,vec:D.vec,avg:D.avg,day:1}}
 function readSheet(R,days){ // 같은 사람 글씨끼리 비교해 16/18 자동 판정
+  LN=findLines(R);R.LN=LN;R.AMT=[];R.TH=[];for(let c=1;c<=6;c++){R.AMT[c]=inkRows(R,c);const v=Array.from(R.AMT[c]).slice(1).sort((a,b)=>a-b);const floor=(v[1]+v[2]+v[3])/3;R.TH[c]=Math.max(INK,floor*1.8+.012);R.TW=R.TW||[];R.TW[c]=Math.max(.009,floor*1.4+.006)}
   const res={};for(const d of days)res[d]=read(R,d);const lab=Object.values(res).filter(x=>x.day&&x.d&&x.vec);
   const n8=lab.filter(x=>x.d===8).length,n6=lab.length-n8;const prior=lab.length>=4?(n8/lab.length>=.8?8:n6/lab.length>=.8?6:0):0;
   const sim=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
@@ -251,7 +289,7 @@ function cropURL(R,day,cols){const b0=box(day,cols[0]),b1=box(day,cols[cols.leng
   const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");const im=x.createImageData(w,h);
   for(let y=0;y<h;y++)for(let i=0;i<w;i++){const v=R.g[Math.min(R.h-1,Math.max(0,y0+y))*R.w+x0+i];const o=(y*w+i)*4;im.data[o]=im.data[o+1]=im.data[o+2]=v;im.data[o+3]=255}
   x.putImageData(im,0,0);return c.toDataURL("image/jpeg",.8)}
-return{nameSig,read,readSheet,gray,corners,rectify,read,cropURL,box,COLX,V0,RH,homog}})();
+return{findLines,inkRows,setLN:v=>{LN=v},nameSig,read,readSheet,gray,corners,rectify,read,cropURL,box,COLX,V0,RH,homog}})();
 </script>
 <script>/* 상주원근태관리 .xls(BIFF8) 작성기 — 원본 양식의 글꼴·서식·셀스타일을 그대로 사용 */
 const XLSW=(()=>{
