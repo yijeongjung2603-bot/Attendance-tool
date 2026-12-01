@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상주원 근태 변환기</title>
+<style>
+:root{--bg:#f4f5f3;--card:#fff;--ink:#16191d;--mut:#69707a;--line:#dfe2e5;--acc:#127a4a;--accL:#e3f4ea;--warn:#c2410c;--warnL:#fff1e6;--night:#2c3a73;--nightL:#e7eafb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:18px max(4vw,16px)}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#c9cdd2;font-size:14px}
+main{max-width:1280px;margin:0 auto;padding:18px max(3vw,12px) 60px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 i{font-style:normal;background:var(--acc);color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:#aab}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.sm{min-height:30px;padding:0 9px;font-size:13px}button:disabled{opacity:.4;cursor:default}
+input,select,textarea{font:inherit;min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+textarea{padding:8px;width:100%;min-height:120px;font-family:Consolas,monospace}
+:focus-visible{outline:3px solid #6bc897;outline-offset:1px}
+.mut{color:var(--mut);font-size:13px}
+.drop{display:block;border:2px dashed #9fb5a8;background:var(--accL);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:#0c4a2d}
+.drop.over{background:#cdebd9}.drop b{font-size:17px;display:block;margin-bottom:4px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
+.ph{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;background:#fafbfa}
+.ph.need{border-color:var(--warn);background:var(--warnL)}
+.ph canvas{width:100%;border-radius:6px;background:#ddd;cursor:pointer}
+.ph .st{font-size:13px}.ok{color:var(--acc)}.bad{color:var(--warn)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{display:grid;text-align:left;line-height:1.25;padding:6px 12px;min-height:44px}.tab small{color:var(--mut);font-size:12px}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}.tab.on small{color:#c9cdd2}
+.tab .dot{color:var(--warn);font-weight:700}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:400;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:5px 6px;border-bottom:1px solid #eef0f2;vertical-align:middle}
+tr.flag td{background:#fafafa}td .why{font-size:12px;color:var(--mut)}td.ot{font-weight:700;color:#b45309}tr.we td:first-child{color:#b91c1c}
+td.d{white-space:nowrap;font-weight:700;font-size:14px}
+td.crop img{display:block;height:46px;max-width:440px;border:1px solid var(--line);border-radius:4px;background:#fff}
+td input.tm{width:78px;text-align:center;font-family:Consolas,monospace;font-size:16px}
+.sh{font-size:12px;padding:2px 7px;border-radius:5px;white-space:nowrap}.sh.d{background:var(--accL);color:var(--acc)}.sh.n{background:var(--nightL);color:var(--night)}
+.fl{font-size:12px;color:var(--warn)}
+.pre{display:flex;gap:3px;flex-wrap:nowrap}
+.sum{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.sum b{display:block;font-size:30px;line-height:1.1}
+.warnbox{background:var(--warnL);color:#7c2d12;border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0}
+dialog{border:0;border-radius:12px;padding:14px;max-width:96vw;max-height:96vh}
+dialog::backdrop{background:#0008}
+#ed{display:block;max-width:92vw;max-height:76vh;touch-action:none;cursor:crosshair}
+details summary{cursor:pointer;color:var(--mut)}
+@media(max-width:700px){main{padding:10px 8px 40px}.card{padding:14px}thead{display:none}
+ #tb tr{display:grid;grid-template-columns:auto auto 1fr;gap:6px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+ #tb td{border:0;padding:0;background:none}#tb td.d{grid-column:1/-1}#tb td.crop{grid-column:1/-1}#tb td.crop img{height:auto;width:100%;max-width:none}
+ #tb td:nth-child(6){grid-column:1/-1}.pre button{flex:1}
+ .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tab{padding:5px 8px}.photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sum{gap:18px}.sum b{font-size:24px}#mailTo{min-width:0!important;width:100%}label:has(#mailTo){width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>상주원 근태 변환기</h1>
+  <p>출·퇴근 확인서 사진 → 근태관리 업로드용 엑셀(.xls). 인터넷 없이 이 PC 안에서만 처리됩니다.</p>
+</header>
+<main>
+<section class="card">
+  <h2><i>1</i>기간 선택</h2>
+  <div class="row">
+    <label>시작 <input type="date" id="dS"></label>
+    <label>종료 <input type="date" id="dE"></label>
+    <button data-q="last">지난주(월~일)</button><button data-q="this">이번 주</button><button data-q="last2">지난 2주</button><button data-q="month">이번 달 1일~오늘</button>
+  </div>
+  <p class="mut" id="rangeInfo"></p>
+</section>
+
+<section class="card">
+  <h2><i>2</i>확인서 사진 넣기</h2>
+  <label class="drop" id="drop"><b>사진 또는 스캔 PDF를 넣으세요</b>
+    폰: 눌러서 촬영/앨범 선택 · PC: 끌어다 놓기 또는 카카오톡에서 복사 후 <b style="display:inline;font-size:inherit">Ctrl+V</b> · 여러 장/여러 페이지 PDF 한꺼번에 가능
+    <input type="file" id="file" accept="image/*,.pdf,application/pdf" multiple hidden></label>
+  <div class="photos" id="photos"></div>
+  <p class="mut">대상자는 이전에 처리한 확인서의 이름 글씨·근무 기록과 비교해 자동으로 정해집니다. <b>처음 한 번만</b> 사진마다 대상자를 골라 주면, 다음부터는 알아서 맞춥니다. 초록 격자가 표와 어긋나 보이면 사진을 눌러 네 모서리를 맞춰 주세요.</p>
+</section>
+
+<section class="card">
+  <h2><i>3</i>읽은 결과 확인</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="tbl"><table><thead><tr><th>일자</th><th>확인서 해당 줄 (주간출근 ~ 잔업퇴근)</th><th>출근</th><th>퇴근</th><th>근무시간명</th><th>빠른 입력</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="mut">시각이 없는 줄, (돌봄휴무) 같은 메모, 줄 그은 칸은 자동으로 휴무 처리됩니다. 출근 시각으로 근무시간명(06:30 → 2교대(주간8), 16:00 → 2교대(야간9))이 정해집니다. 고칠 일이 있으면 직접 입력해도 됩니다.</p>
+</section>
+
+<section class="card">
+  <h2><i>4</i>엑셀 받기</h2>
+  <div class="sum"><div><span class="mut">업로드 행 수</span><b id="nRows">0</b></div><div><span class="mut">대상 인원</span><b id="nPpl">0</b></div><div><span class="mut">잔업(18:00)</span><b id="nOT">0</b></div></div>
+  <div class="mut" id="perP" style="margin-bottom:10px"></div>
+  <div id="warn"></div>
+  <div class="row"><label>받는 메일 <input type="email" id="mailTo" autocomplete="email" placeholder="예: me@company.com" style="min-width:240px"></label> <span class="mut" id="mailSaved"></span></div>
+  <div class="row" style="margin-top:8px"><button class="pri" id="bMail">메일로 보내기</button><button class="pri" id="bDl" style="background:#1f2937;border-color:#1f2937">엑셀(.xls) 다운로드</button><button id="bReset">이번 기간 결과 지우기</button></div>
+  <p class="mut" id="mailNote"></p>
+  <p class="mut">받은 파일을 그대로 사내 근태관리 시스템에 올리면 됩니다. 양식은 기존 상주원근태관리 파일과 동일합니다(사번·근무일자·근무시간명·출근·퇴근).</p>
+  <details><summary>대상자 관리 (사번,이름 — 인원이 바뀌면 여기서 수정)</summary>
+    <textarea id="staffTxt" placeholder="사번,이름 (한 줄에 한 명)&#10;예) 200000001,홍길동"></textarea><div class="row"><button id="bStaff">대상자 저장</button><span class="mut" id="staffMsg"></span></div></details>
+</section>
+</main>
+
+<dialog id="dlg">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>표의 네 모서리(바깥 굵은 테두리)에 동그라미를 맞추세요</b>
+    <span class="row"><button id="rotL">↺ 회전</button><button id="rotR">↻ 회전</button><button id="autoC">자동 찾기</button><button class="pri" id="applyC">이대로 다시 읽기</button><button id="closeC">닫기</button></span></div>
+  <canvas id="ed"></canvas>
+</dialog>
+
+<script>/* 출·퇴근 확인서 사진 인식 엔진 — 인터넷·AI 없이 브라우저에서 동작
+   표 네 모서리 → 원근 보정 → 칸별 잉크 유무 판정 → 시각 결정 */
+const ENG=(()=>{
+// 양식 격자 (표 바깥 테두리 기준 0~1 비율, 원본 스캔에서 실측)
+const COLX=[0,.0579,.1716,.2866,.4010,.5154,.6154,.7166,1];
+const V0=.0624,RH=.03025;
+const RW_=1100,RH_=1461;
+function gray(img,maxSide,rot){rot=((rot||0)%360+360)%360;const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const k=Math.min(1,maxSide/Math.max(iw,ih));const sw=Math.round(iw*k),sh=Math.round(ih*k);const sideways=rot===90||rot===270;const w=sideways?sh:sw,h=sideways?sw:sh;
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.rotate(rot*Math.PI/180);x.drawImage(img,-sw/2,-sh/2,sw,sh);x.setTransform(1,0,0,1,0,0);
+  const d=x.getImageData(0,0,w,h).data;const g=new Uint8ClampedArray(w*h);for(let i=0;i<w*h;i++)g[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000;return{g,w,h,canvas:c}}
+function down(G,max){const k=Math.max(1,Math.ceil(Math.max(G.w,G.h)/max));const w=Math.floor(G.w/k),h=Math.floor(G.h/k);const g=new Uint8ClampedArray(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0;for(let j=0;j<k;j++)for(let i=0;i<k;i++)s+=G.g[(y*k+j)*G.w+x*k+i];g[y*w+x]=s/(k*k)}return{g,w,h,k}}
+function corners(G){const D=down(G,1400),{g,w,h}=D;const I=new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
+  const r=Math.max(6,Math.round(Math.max(w,h)/45));const m=new Uint8Array(w*h);const hist=[...g].sort((a,b)=>a-b);const paper=hist[Math.floor(hist.length*.95)];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+    const mean=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));if(mean>paper*.33&&g[y*w+x]<mean*.85-4)m[y*w+x]=1}
+  const lab=new Int32Array(w*h);let best=null,id=0;const cands=[];const st=new Int32Array(w*h);
+  for(let s=0;s<w*h;s++){if(!m[s]||lab[s])continue;id++;let n=0,sp=0;st[sp++]=s;lab[s]=id;
+    let a=1e9,b=-1e9,c=-1e9,d=-1e9,A,B,C,Dd,minx=w,maxx=0,miny=h,maxy=0;
+    while(sp){const p=st[--sp];const x=p%w,y=(p-x)/w;n++;
+      if(x+y<a){a=x+y;A=[x,y]}if(x+y>b){b=x+y;B=[x,y]}if(x-y>c){c=x-y;C=[x,y]}if(y-x>d){d=y-x;Dd=[x,y]}
+      if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const q=Y*w+X;if(m[q]&&!lab[q]){lab[q]=id;st[sp++]=q}}}
+    const edge=minx<=1||miny<=1||maxx>=w-2||maxy>=h-2;const area=(maxx-minx)*(maxy-miny);
+    if(area>w*h*.08)cands.push({n,edge,q:[A,C,B,Dd],id,minx,maxx,miny,maxy})}
+  for(const c of cands){let tot=[];for(const f of[.3,.5,.7]){const x=Math.round(c.minx+(c.maxx-c.minx)*f);let runs=0,prev=0;for(let y=c.miny;y<=c.maxy;y++){const v=lab[y*w+x]===c.id?1:0;if(v&&!prev)runs++;prev=v}tot.push(runs)}
+    tot.sort((a,b)=>a-b);c.score=tot[1]*(c.edge?.5:1);if(!best||c.score>best.score)best=c}
+  const SC=best?best.score:0;if(best&&best.score<8)best=null;
+  const K=D.k;
+  if(best){const q=best.q;const BR=q[2],BL=q[3];
+    const on=(x,y)=>{x=Math.round(x);y=Math.round(y);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<w&&Y<h&&m[Y*w+X])return 1}return 0};
+    const seg=(a,b)=>{let s=0;const n=80;for(let t=0;t<=n;t++)s+=on(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n);return s/(n+1)};
+    const trace=(st,side)=>{let x=st[0],y=st[1];const path=[];let gap=0;
+      // 모서리에서 바깥쪽 세로선에 붙도록 시작
+      while(y>0){y--;let bx=null;for(let d=0;d<=2;d++){for(const s of side<0?[-d,d]:[d,-d]){const X=x+s;if(X>=0&&X<w&&m[y*w+X]){bx=X;break}}if(bx!=null)break}
+        if(bx!=null){x=bx;gap=0;path.push([x,y])}else if(++gap>2)break}return path};
+    const L=trace(BL,-1),R=trace(BR,1);
+    if(L.length>h*.3&&R.length>h*.3){let TL=L[L.length-1],TR=R[R.length-1];
+      const pick=(path,other,from)=>{let bs=-1,bp=path[path.length-1];for(let i=Math.floor(path.length*from);i<path.length;i++){const sc=seg(path[i],other);if(sc>bs+1e-9||(Math.abs(sc-bs)<1e-9)){if(sc>=bs){bs=sc;bp=path[i]}}}return bp};
+      for(let it=0;it<2;it++){TR=pick(R,TL,.6);TL=pick(L,TR,.6)}
+      best.q=[TL,TR,BR,BL]}}
+  if(!best){const q=[[.06,.12],[.94,.12],[.94,.95],[.06,.95]].map(([x,y])=>[x*G.w,y*G.h]);q.score=0;return q}
+  const q=best.q.map(([x,y])=>[(x+.5)*K,(y+.5)*K]);q.score=SC;return q}
+function homog(P){ // 단위정사각형(0,0)(1,0)(1,1)(0,1) → P[0..3]
+  const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P;const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;
+  let g=0,h=0;const den=dx1*dy2-dx2*dy1;if(Math.abs(den)>1e-9){g=(dx3*dy2-dx2*dy3)/den;h=(dx1*dy3-dx3*dy1)/den}
+  const a=x1-x0+g*x1,b=x3-x0+h*x3,c=x0,d=y1-y0+g*y1,e=y3-y0+h*y3,f=y0;return(u,v)=>{const z=g*u+h*v+1;return[(a*u+b*v+c)/z,(d*u+e*v+f)/z]}}
+function rectify(G,P){const T=homog(P);const out=new Uint8ClampedArray(RW_*RH_);
+  for(let j=0;j<RH_;j++){const v=j/(RH_-1);for(let i=0;i<RW_;i++){const[x,y]=T(i/(RW_-1),v);const X=Math.floor(x),Y=Math.floor(y);
+    if(X<0||Y<0||X>=G.w-1||Y>=G.h-1){out[j*RW_+i]=255;continue}const fx=x-X,fy=y-Y,p=Y*G.w+X;
+    out[j*RW_+i]=G.g[p]*(1-fx)*(1-fy)+G.g[p+1]*fx*(1-fy)+G.g[p+G.w]*(1-fx)*fy+G.g[p+G.w+1]*fx*fy}}return{g:out,w:RW_,h:RH_}}
+function box(day,col){return{x0:Math.round(COLX[col]*RW_),x1:Math.round(COLX[col+1]*RW_),y0:Math.round((V0+(day-1)*RH)*RH_),y1:Math.round((V0+day*RH)*RH_)}}
+function cellMask(R,day,col){const b=box(day,col),w=b.x1-b.x0,h=b.y1-b.y0;const mx=Math.round(w*(col===1?.12:.07)),my=Math.round(h*.16);
+  const px=[];for(let y=b.y0+my;y<b.y1-my;y++)for(let x=b.x0+mx;x<b.x1-mx;x++)px.push(R.g[y*R.w+x]);
+  const srt=[...px].sort((a,b)=>a-b);const bg=srt[Math.floor(srt.length*.8)]||255;const th=bg-Math.max(28,(bg-srt[Math.floor(srt.length*.01)])*.45);
+  const W=w-2*mx,Hh=h-2*my;const m=new Uint8Array(W*Hh);let n=0;for(let i=0;i<px.length;i++)if(px[i]<th){m[i]=1;n++}
+  // 가장자리에 붙은 긴 선(표 선 잔재) 제거
+  for(let y=0;y<Hh;y++){let run=0;for(let x=0;x<W;x++)run=m[y*W+x]?run+1:0;if(run>W*.7)for(let x=0;x<W;x++){if(m[y*W+x]){m[y*W+x]=0;n--}}}
+  for(let x=0;x<W;x++){let c=0;for(let y=0;y<Hh;y++)c+=m[y*W+x];if(c>Hh*.85)for(let y=0;y<Hh;y++){if(m[y*W+x]){m[y*W+x]=0;n--}}}
+  return{m,W,H:Hh,ratio:n/(W*Hh)}}
+function comps(M){const{m,W,H}=M;const lab=new Int32Array(W*H);const out=[];let id=0;
+  for(let s=0;s<W*H;s++){if(!m[s]||lab[s])continue;id++;const st=[s];lab[s]=id;let x0=W,x1=0,y0=H,y1=0,n=0;const pts=[];
+    while(st.length){const p=st.pop();const x=p%W,y=(p-x)/W;n++;pts.push(p);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const q=Y*W+X;if(m[q]&&!lab[q]){lab[q]=id;st.push(q)}}}
+    out.push({id,x0,x1,y0,y1,n,pts})}return out}
+function holes(M,c){const w=c.x1-c.x0+3,h=c.y1-c.y0+3;const g=new Uint8Array(w*h);for(const p of c.pts){const x=p%M.W,y=(p-x)/M.W;g[(y-c.y0+1)*w+(x-c.x0+1)]=1}
+  const seen=new Uint8Array(w*h);const fill=s=>{const st=[s];seen[s]=1;let n=0,sy=0;while(st.length){const p=st.pop();n++;sy+=Math.floor(p/w);const x=p%w,y=(p-x)/w;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const q=Y*w+X;if(!g[q]&&!seen[q]){seen[q]=1;st.push(q)}}}return{n,cy:sy/n/h}};
+  fill(0);const hs=[];for(let s=0;s<w*h;s++)if(!g[s]&&!seen[s]){const r=fill(s);if(r.n>=4)hs.push(r)}return hs}
+function digVec(M,all,core0,core1,h,top){const L=all.filter(c=>c.n>=4&&c.y1>=core0&&c.y0<=core1&&c.y0>=top-h*.12&&(c.x0+c.x1)/2<M.W*.5);if(!L.length)return null;
+  let x0=1e9,x1=-1,y0=1e9,y1=-1;for(const c of L){x0=Math.min(x0,c.x0);x1=Math.max(x1,c.x1);y0=Math.min(y0,c.y0);y1=Math.max(y1,c.y1)}
+  const set=new Set();for(const c of L)for(const p of c.pts)set.add(p);const P=(typeof DV!=='undefined'?DV:{s:.3,gx:8,gy:12,up:1});const dx0=x0+(x1-x0)*P.s;const GX=P.gx,GY=P.gy,v=new Float32Array(GX*GY);
+  for(let gy=0;gy<GY;gy++)for(let gx=0;gx<GX;gx++){let n=0,t=0;const HH=(y1-y0+1)*P.up;const ya=y0+HH*gy/GY,yb=y0+HH*(gy+1)/GY,xa=dx0+(x1-dx0+1)*gx/GX,xb=dx0+(x1-dx0+1)*(gx+1)/GX;
+    for(let y=Math.floor(ya);y<Math.ceil(yb);y++)for(let x=Math.floor(xa);x<Math.ceil(xb);x++){t++;if(set.has(y*M.W+x))n++}v[gy*GX+gx]=t?n/t:0}
+  let s=0;for(const a of v)s+=a*a;s=Math.sqrt(s)||1;for(let i=0;i<v.length;i++)v[i]/=s;return v}
+function digit68(R,day,col){const P0=digPass(R,day,col,0);if(P0.d!=null)return P0;const P1=digPass(R,day,col,1);return{d:null,vec:P0.vec,avg:P1.avg}}
+function digPass(R,day,col,pass){ // 퇴근칸 두번째 숫자: 6(16:00)인지 8(18:00)인지
+  const b=box(day,col),h=b.y1-b.y0;const X0=b.x0+6,X1=b.x1-6,Y0=Math.max(0,Math.round(b.y0-h*.25)),Y1=Math.min(R.h-1,Math.round(b.y1+h*.6));
+  const W=X1-X0,H=Y1-Y0;const px=new Uint8ClampedArray(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)px[y*W+x]=R.g[(Y0+y)*R.w+X0+x];
+  const srt=[...px].sort((a,b)=>a-b);const bg=srt[Math.floor(srt.length*.8)];const th=bg-Math.max(28,(bg-srt[Math.floor(srt.length*.01)])*.45);
+  const m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=px[i]<th?1:0;
+  for(const ly of[b.y0-Y0,b.y1-Y0])for(let y=Math.max(0,ly-4);y<=Math.min(H-1,ly+4);y++){let st=-1;for(let x=0;x<=W;x++){const v=x<W&&m[y*W+x];if(v&&st<0)st=x;if(!v&&st>=0){if(x-st>W*.18)for(let k=st;k<x;k++)m[y*W+k]=2;st=-1}}}
+  for(let i=0;i<W*H;i++)if(m[i]===2){const x=i%W,y=(i-x)/W;let up=0,dn=0;for(let d=1;d<=5;d++){if(y-d>=0&&m[(y-d)*W+x]===1)up=1;if(y+d<H&&m[(y+d)*W+x]===1)dn=1}m[i]=up&&dn?3:0}
+  for(let i=0;i<W*H;i++)if(m[i]===3)m[i]=1;
+  if(pass){const m2=new Uint8Array(W*H);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(m[y*W+x]===1){m2[y*W+x]=1;continue}let c=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(m[(y+j)*W+x+i]===1)c++;if(c>=2)m2[y*W+x]=1}m.set(m2)}
+  const M={m,W,H};const core0=b.y0-Y0+h*.1,core1=b.y1-Y0-h*.05;
+  const all=comps(M);const vec=digVec(M,all,core0,core1,h,b.y0-Y0);let AVG=-1;const R0=d=>({d,vec,avg:AVG});
+  if(!pass&&all.filter(c=>c.n>=2&&c.n<8&&c.y1>=core0&&c.y0<=core1&&(c.x0+c.x1)/2<W*.6).length>=3)return R0(null);
+  let cs=all.filter(c=>c.n>=8&&c.y1>=core0&&c.y0<=core1&&c.y0>=b.y0-Y0-h*.12&&(c.x0+c.x1)/2<W*.6).sort((a,b)=>a.x0-b.x0);
+  for(let ch=true;ch;){ch=false;for(let i=0;i<cs.length&&!ch;i++)for(let j=i+1;j<cs.length&&!ch;j++){const a=cs[i],b=cs[j];const ov=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0);
+    if(ov>=.5*Math.min(a.x1-a.x0,b.x1-b.x0)&&Math.max(a.y0,b.y0)-Math.min(a.y1,b.y1)<h*.25){cs[i]={x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1),n:a.n+b.n,pts:a.pts.concat(b.pts)};cs.splice(j,1);ch=true}}}
+  cs=cs.filter(c=>c.y1>=core0&&c.y0<=core1);if(!cs.length)return R0(null);
+  const mh=Math.max(...cs.map(c=>c.y1-c.y0));cs=cs.filter(c=>c.y1-c.y0>=mh*.5).sort((a,b)=>a.x0-b.x0);
+  let c=null,xs=null;const oi=cs.findIndex(k=>(k.x1-k.x0+1)<=(k.y1-k.y0+1)*(pass?.55:.45));
+  if(oi>=0){c=cs[oi+1];if(c&&c.x0-cs[oi].x1>(cs[oi].y1-cs[oi].y0)*1.2)return R0(null)}
+  else if(cs[0]&&(cs[0].x1-cs[0].x0)>(cs[0].y1-cs[0].y0)*.7){c=cs[0];xs=c.x0+(c.x1-c.x0)*.35}
+  if(!c)return R0(null);
+  const set=new Set(c.pts);const hh=c.y1-c.y0+1;let runs=0,rows=0;
+  for(let y=Math.round(c.y0+hh*.12);y<=Math.round(c.y0+hh*.42);y++){let r=0,prev=0;for(let x=xs?Math.round(xs):c.x0;x<=c.x1;x++){const v=set.has(y*W+x)?1:0;if(v&&!prev)r++;prev=v}if(r){runs+=r;rows++}}
+  if(!rows)return R0(null);const avg=runs/rows;AVG=avg;return R0(avg>=1.6?8:avg<=1.2?6:null)}
+const INK=.012;
+function crossInk(R,day,cb){ // 두 칸 경계선을 가로지르는 글씨(메모) 여부
+  const b=box(day,cb),h=b.y1-b.y0,bx=b.x0;const ya=Math.round(b.y0+h*.15),yb=Math.round(b.y1-h*.1);const px=[];
+  for(let y=ya;y<yb;y++)for(let x=bx-14;x<bx+14;x++)px.push(R.g[y*R.w+x]);const srt=[...px].sort((a,b)=>a-b);const bg=srt[Math.floor(srt.length*.8)];const th=bg-Math.max(28,(bg-srt[Math.floor(srt.length*.01)])*.45);
+  let both=0,rows=0;for(let y=ya;y<yb;y++){rows++;let L=0,Rr=0;for(let x=bx-12;x<=bx-4;x++)if(R.g[y*R.w+x]<th)L=1;for(let x=bx+4;x<=bx+12;x++)if(R.g[y*R.w+x]<th)Rr=1;if(L&&Rr)both++}return both/rows>.2}
+function read(R,day){const r={};for(const c of[1,2,3,4,5,6])r[c]=cellMask(R,day,c);
+  const v=c=>r[c].ratio,ink=c=>v(c)>INK;const ins=[1,3,5].filter(ink),outs=[2,4,6].filter(ink);const nInk=ins.length+outs.length;
+  const OFF=why=>({in:"",out:"",why});
+  if(!ins.length)return OFF(outs.length?"출근 시각 없음 → 휴무":"");
+  if(nInk>=4)return OFF("메모/줄긋기 → 휴무");
+  for(const c of[2,3,4,5,6])if(ink(c-1)&&ink(c)&&crossInk(R,day,c))return OFF("메모(휴무 등) → 휴무");
+  if(!ink(6)&&(ink(1)&&ink(2)||ink(3)&&ink(4)))return OFF("메모(휴무 등) → 휴무");
+  const ic=ins.sort((a,b)=>v(b)-v(a))[0];const oc=ink(6)?6:outs[0];
+  let night=ic===3;if(ic===5)night=oc===4;
+  if(!oc)return OFF("퇴근 시각 없음 → 휴무");
+  if(night)return{in:"16:00",out:"02:30"};
+  const D=digit68(R,day,oc);return{in:"06:30",out:D.d===8?"18:00":"16:00",d:D.d,vec:D.vec,avg:D.avg,day:1}}
+function readSheet(R,days){ // 같은 사람 글씨끼리 비교해 16/18 자동 판정
+  const res={};for(const d of days)res[d]=read(R,d);const lab=Object.values(res).filter(x=>x.day&&x.d&&x.vec);
+  const n8=lab.filter(x=>x.d===8).length,n6=lab.length-n8;const prior=lab.length>=4?(n8/lab.length>=.8?8:n6/lab.length>=.8?6:0):0;
+  const sim=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+  for(const d of days){const x=res[d];if(!x.day||x.d)continue;const votes=[];let knn=0;
+    if(x.vec&&lab.length){const sc=lab.map(y=>[sim(x.vec,y.vec),y.d]).sort((a,b)=>b[0]-a[0]).slice(0,3);const c8=sc.filter(z=>z[1]===8).length;knn=c8*2>sc.length?8:6;votes.push(knn)}
+    let shape=0;if(x.avg>0){shape=x.avg>=1.4?8:6;votes.push(shape);if(x.avg<=1.15||x.avg>=1.7)votes.push(shape)}if(prior)votes.push(prior);
+    const v8=votes.filter(v=>v===8).length,v6=votes.length-v8;const c=v8>v6?8:v6>v8?6:(shape||knn||prior||6);
+    x.out=c===8?"18:00":"16:00";x.why=""}
+  return res}
+function nameSig(G,q){ // 표 위 '이름' 칸 손글씨 특징(이전 사진과 비교용)
+  const T=homog(q);const W=240,H=30,px=new Float32Array(W*H);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const[x,y]=T(.08+.42*i/(W-1),-.045+.041*j/(H-1));const X=Math.round(x),Y=Math.round(y);px[j*W+i]=(X>=0&&Y>=0&&X<G.w&&Y<G.h)?G.g[Y*G.w+X]:255}
+  const srt=[...px].sort((a,b)=>a-b);const bg=srt[Math.floor(srt.length*.7)];const th=bg-Math.max(30,(bg-srt[Math.floor(srt.length*.01)])*.45);
+  const GX=24,GY=3,v=new Float32Array(GX*GY);for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(px[j*W+i]<th)v[Math.floor(j*GY/H)*GX+Math.floor(i*GX/W)]++;
+  // 좌우 위치 흔들림에 강하도록 가로 방향 흐림
+  const b=new Float32Array(v.length);for(let y=0;y<GY;y++)for(let x=0;x<GX;x++){let s=0;for(let d=-1;d<=1;d++){const X=x+d;if(X>=0&&X<GX)s+=v[y*GX+X]*(d?0.5:1)}b[y*GX+x]=s}
+  let m=0;for(const a of b)m+=a;m/=b.length;let n=0;for(let i=0;i<b.length;i++){b[i]-=m;n+=b[i]*b[i]}n=Math.sqrt(n)||1;for(let i=0;i<b.length;i++)b[i]/=n;return Array.from(b,x=>+x.toFixed(4))}
+function cropURL(R,day,cols){const b0=box(day,cols[0]),b1=box(day,cols[cols.length-1]);const pd=Math.round((b0.y1-b0.y0)*.35),x0=b0.x0,x1=b1.x1,y0=b0.y0-pd,y1=b0.y1+pd;const w=x1-x0,h=y1-y0;
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");const im=x.createImageData(w,h);
+  for(let y=0;y<h;y++)for(let i=0;i<w;i++){const v=R.g[Math.min(R.h-1,Math.max(0,y0+y))*R.w+x0+i];const o=(y*w+i)*4;im.data[o]=im.data[o+1]=im.data[o+2]=v;im.data[o+3]=255}
+  x.putImageData(im,0,0);return c.toDataURL("image/jpeg",.8)}
+return{nameSig,read,readSheet,gray,corners,rectify,read,cropURL,box,COLX,V0,RH,homog}})();
+</script>
+<script>/* 상주원근태관리 .xls(BIFF8) 작성기 — 원본 양식의 글꼴·서식·셀스타일을 그대로 사용 */
+const XLSW=(()=>{
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function rec(t,body){const o=new Uint8Array(4+body.length);const v=new DataView(o.buffer);v.setUint16(0,t,true);v.setUint16(2,body.length,true);o.set(body,4);return o}
+function bytes(n){return new DataView(new ArrayBuffer(n))}
+function cat(a){let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let p=0;for(const x of a){o.set(x,p);p+=x.length}return o}
+function u16str(s){const o=new Uint8Array(3+s.length*2);const v=new DataView(o.buffer);v.setUint16(0,s.length,true);o[2]=1;for(let i=0;i<s.length;i++)v.setUint16(3+i*2,s.charCodeAt(i),true);return o}
+function build(T,rows){ // rows: [[사번, 일자serial, 근무시간명, 출근frac|null, 퇴근frac|null]]
+  const H=["사번(*)","근무일자(*)","근무시간명","연장근무시간","출근","퇴근","조출","중식","야식","철야","비고"];
+  const strs=[],idx=new Map();const si=s=>{if(!idx.has(s)){idx.set(s,strs.length);strs.push(s)}return idx.get(s)};
+  const cells=[];const lab=(r,c,xf,s)=>{const v=bytes(10);v.setUint16(0,r,true);v.setUint16(2,c,true);v.setUint16(4,xf,true);v.setUint32(6,si(s),true);cells.push([r,rec(0xFD,new Uint8Array(v.buffer))])};
+  const num=(r,c,xf,x)=>{const v=bytes(14);v.setUint16(0,r,true);v.setUint16(2,c,true);v.setUint16(4,xf,true);v.setFloat64(6,x,true);cells.push([r,rec(0x203,new Uint8Array(v.buffer))])};
+  H.forEach((h,c)=>lab(0,c,62,h));
+  rows.forEach((x,i)=>{const r=i+1;lab(r,0,71,String(x[0]));num(r,1,72,x[1]);lab(r,2,73,x[2]);if(x[3]!=null)num(r,4,64,x[3]);if(x[4]!=null)num(r,5,65,x[4])});
+  const gpre=b64(T.gpre),gpost=b64(T.gpost),spre=b64(T.spre),spost=b64(T.spost);
+  // SST
+  const parts=[];const v0=bytes(8);v0.setUint32(0,cells.filter(c=>c[1][0]===0xFD).length,true);v0.setUint32(4,strs.length,true);parts.push(new Uint8Array(v0.buffer));
+  const offs=[];let p=8;for(const s of strs){offs.push(p);const e=u16str(s);parts.push(e);p+=e.length}
+  const sstBody=cat(parts);if(sstBody.length>8224)throw new Error("행이 너무 많습니다");const sst=rec(0xFC,sstBody);
+  const sstPos=gpre.length;const dsst=Math.max(8,Math.ceil(strs.length/128));const eb=[2];const ev=bytes(2);ev.setUint16(0,dsst,true);const exParts=[new Uint8Array(ev.buffer)];
+  for(let i=0;i<strs.length;i+=dsst){const q=bytes(8);q.setUint32(0,sstPos+4+offs[i],true);q.setUint16(4,4+offs[i],true);exParts.push(new Uint8Array(q.buffer))}
+  const extsst=rec(0xFF,cat(exParts));
+  const glob=cat([gpre,sst,extsst,gpost]);
+  // BOUNDSHEET 위치 갱신
+  let i=0;const gv=new DataView(glob.buffer);while(i<glob.length){const t=gv.getUint16(i,true),l=gv.getUint16(i+2,true);if(t===0x85){gv.setUint32(i+4,glob.length,true);break}i+=4+l}
+  // 시트
+  const last=Math.max(1,rows.length+1);const dv=bytes(14);dv.setUint32(0,0,true);dv.setUint32(4,last,true);dv.setUint16(8,0,true);dv.setUint16(10,11,true);
+  const rowsR=[];for(let r=0;r<last;r++){const cs=cells.filter(c=>c[0]===r);if(!cs.length)continue;const rv=bytes(16);rv.setUint16(0,r,true);rv.setUint16(2,0,true);rv.setUint16(4,11,true);rv.setUint16(6,0x00E0,true);rv.setUint16(12,0x0100,true);rv.setUint16(14,0x000F,true);rowsR.push(rec(0x208,new Uint8Array(rv.buffer)))}
+  const sheet=cat([spre,rec(0x200,new Uint8Array(dv.buffer)),...rowsR,...cells.map(c=>c[1]),spost]);
+  return cfb(cat([glob,sheet]))}
+function cfb(wb){ // 단일 'Workbook' 스트림 OLE2 컨테이너
+  let data=wb;if(data.length<4096){const z=new Uint8Array(4096);z.set(data);data=z}
+  const n=Math.ceil(data.length/512);let nf=1;while(n+1+nf>nf*128)nf++;
+  const total=n+1+nf;const out=new Uint8Array(512*(1+total));const v=new DataView(out.buffer);
+  [0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1].forEach((x,i)=>out[i]=x);
+  v.setUint16(24,0x3E,true);v.setUint16(26,3,true);v.setUint16(28,0xFFFE,true);v.setUint16(30,9,true);v.setUint16(32,6,true);
+  v.setUint32(44,nf,true);v.setUint32(48,n,true);v.setUint32(56,4096,true);v.setUint32(60,0xFFFFFFFE,true);v.setUint32(64,0,true);v.setUint32(68,0xFFFFFFFE,true);v.setUint32(72,0,true);
+  for(let k=0;k<109;k++)v.setUint32(76+k*4,k<nf?n+1+k:0xFFFFFFFF,true);
+  out.set(data,512);
+  const dir=512*(1+n);const ent=(k,name,type,start,size,child)=>{const b=dir+k*128;for(let i=0;i<name.length;i++)v.setUint16(b+i*2,name.charCodeAt(i),true);v.setUint16(b+64,name?(name.length+1)*2:0,true);out[b+66]=type;out[b+67]=1;v.setUint32(b+68,0xFFFFFFFF,true);v.setUint32(b+72,0xFFFFFFFF,true);v.setUint32(b+76,child,true);v.setUint32(b+116,start,true);v.setUint32(b+120,size,true)};
+  ent(0,"Root Entry",5,0xFFFFFFFE,0,1);ent(1,"Workbook",2,0,wb.length<4096?4096:wb.length,0xFFFFFFFF);
+  for(let k=2;k<4;k++){const b=dir+k*128;v.setUint32(b+68,0xFFFFFFFF,true);v.setUint32(b+72,0xFFFFFFFF,true);v.setUint32(b+76,0xFFFFFFFF,true)}
+  const fat=512*(1+n+1);for(let k=0;k<nf*128;k++){let x=0xFFFFFFFF;if(k<n)x=k===n-1?0xFFFFFFFE:k+1;else if(k===n)x=0xFFFFFFFE;else if(k<n+1+nf)x=0xFFFFFFFD;v.setUint32(fat+k*4,x,true)}
+  return out}
+return{build}})();
+
+</script>
+<script>const TPL={"gpre": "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AAD1/yAAAPQAAAAAAAAAAMAg4AAUAAEAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAIAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAIAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAD1/yAAAPQAAAAAAAAAAMAg4AAUAAAAAAABACAAAAAAAAAAAAAAAMAg4AAUABEAAAD1/xAAALQAAAAAAAAABJsg4AAUABEAAAD1/xAAALQAAAAAAAAABK8g4AAUABEAAAD1/xAAALQAAAAAAAAABKog4AAUABEAAAD1/xAAALQAAAAAAAAABJsg4AAUABEAAAD1/xAAALQAAAAAAAAABK0g4AAUABEAAAD1/xAAALQAAAAAAAAABKog4AAUABEAAAD1/xAAALQAAAAAAAAABKwg4AAUABEAAAD1/xAAALQAAAAAAAAABK8g4AAUABEAAAD1/xAAALQAAAAAAAAABLEg4AAUABEAAAD1/xAAALQAAAAAAAAABKwg4AAUABEAAAD1/xAAALQAAAAAAAAABK0g4AAUABEAAAD1/xAAALQAAAAAAAAABKog4AAUABEAAAD1/xAAALQAAAAAAAAABLEg4AAUABEAAAD1/xAAALQAAAAAAAAABK8g4AAUABEAAAD1/xAAALQAAAAAAAAABLkg4AAUABEAAAD1/xAAALQAAAAAAAAABLAg4AAUABEAAAD1/xAAALQAAAAAAAAABJkg4AAUABEAAAD1/xAAALQAAAAAAAAABIsg4AAUABIAAAD1/xAAALQAAAAAAAAABJUg4AAUABIAAAD1/xAAALQAAAAAAAAABLUg4AAUABIAAAD1/xAAALQAAAAAAAAABLkg4AAUABIAAAD1/xAAALQAAAAAAAAABKgg4AAUABIAAAD1/xAAALQAAAAAAAAABJkg4AAUABIAAAD1/xAAALQAAAAAAAAABLkg4AAUABMAAAD1/xAAAPQAAAAAAAAAAMAg4AAUABQAAAD1/xAAAJQREZcLlwsABJAg4AAUABUAAAD1/xAAALQAAAAAAAAABK0g4AAUAA8AAAD1/xAAAJwRERYLFgsABJog4AAUAAEACQD1/yAAAPgAAAAAAAAAAMAg4AAUABYAAAD1/xAAALQAAAAAAAAABKsg4AAUABcAAAD1/xAAAPQAAAAAAAAAAMAg4AAUABgAAAD1/xAAAJRmZr8fvx8ABLcg4AAUAAEAtwD1/yAAAPgAAAAAAAAAAMAg4AAUAAEAtQD1/yAAAPgAAAAAAAAAAMAg4AAUABkAAAD1/xAAANQAYAAAABoAAMAg4AAUABoAAAD1/xAAANQAYQAAlQoAAMAg4AAUABsAAAD1/xAAAJQREZcLlwsABK8g4AAUABwAAAD1/xAAAPQAAAAAAAAAAMAg4AAUAB0AAAD1/xAAANQAUAAAgAoAAMAg4AAUAB4AAAD1/xAAANQAUAAAgBgAAMAg4AAUAB8AAAD1/xAAANQAIAAAgBgAAMAg4AAUAB8AAAD1/xAAAPQAAAAAAAAAAMAg4AAUACAAAAD1/xAAALQAAAAAAAAABKog4AAUACEAAAD1/xAAAJQREb8fvx8ABJAg4AAUAAEAtgD1/yAAAPgAAAAAAAAAAMAg4AAUAAEAtAD1/yAAAPgAAAAAAAAAAMAg4AAUAAYAMQABABoAAHwREQgECAQABBAg4AAUAAcAAwABABoAAHwREQgECAQABAkg4AAUAAgAuQABABoAAHwREQgECAQABAkg4AAUAAkAuQABABoAAHwREQgECAQABAkg4AAUAAoAAwABABoAAHwREQgECAQABAkg4AAUAAsAAwABABoAAHwREQgECAQABAkg4AAUAAwAAwABABoAAHwREQgECAQABAkg4AAUAA0AAAABABoAAHgREQgECAQABAkg4AAUAA4AAAABABkAAHgREQgECAQABAkg4AAUAAUAAAABABgAAHgREQgECAQABAkg4AAUAAUAugABABoAAHwREQgECAQABAkg4AAUAAUAAAABABoAAHgREQgECAQABAkgfAgUAHwIAAAAAAAAAAAAAAAASgBuCbYpfQhBAH0IAAAAAAAAAAAAAAAAEAAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAGVmBAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAEQAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAGVmBQAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAEgAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAGVmBgAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAEwAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAGVmBwAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAFAAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAGVmCAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAFQAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAGVmCQAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAFgAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAMxMBAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAFwAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAMxMBQAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAGAAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAMxMBgAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAGQAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAMxMBwAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAGgAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAMxMCAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAGwAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADAMxMCQAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAHAAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADADIzBAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAHQAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADADIzBQAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAHgAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADADIzBgAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAHwAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADADIzBwAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAIAAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADADIzCAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAIQAAAAMADQAUAAMAAAABAAAAADAAMABfACkOAAUAAgQAFAADADIzCQAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAIgAAAAMADQAUAAMAAAAAAAAAADAAMABfACkOAAUAAgQAFAADAAAABAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAIwAAAAMADQAUAAMAAAAAAAAAADAAMABfACkOAAUAAgQAFAADAAAABQAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAJAAAAAMADQAUAAMAAAAAAAAAADAAMABfACkOAAUAAgQAFAADAAAABgAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAJQAAAAMADQAUAAMAAAAAAAAAADAAMABfACkOAAUAAgQAFAADAAAABwAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAJgAAAAMADQAUAAMAAAAAAAAAADAAMABfACkOAAUAAgQAFAADAAAACAAAAFsAJACsIC0AfQhBAH0IAAAAAAAAAAAAAAAAJwAAAAMADQAUAAMAAAAAAAAAADAAMABfACkOAAUAAgQAFAADAAAACQAAAFsAJACsIC0AfQgtAH0IAAAAAAAAAAAAAAAAKAAAAAIADQAUAAIAAAD/AAD/ADAAMABfACkOAAUAAn0IkQB9CAAAAAAAAAAAAAAAACkAAAAHAA0AFAACAAAA+n0A/wAwADAAXwApDgAFAAIEABQAAgAAAPLy8v9bACQArCAtAAcAFAACAAAAf39//yMAIwAwAC4ACAAUAAIAAAB/f3//PwA/AF8ALQAJABQAAgAAAH9/f/8AAAAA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CAAAAAAAAAAAAAABBCT/CgA2ADAAJQAgAC0AIAAVrHDIycAyAAAAAwABAAwABwUyM/Gpg/8FAAwABwEAAAAAAP8lAAUAApMCGQAeAAoAATYAMAAlACAALQAgABWscMjJwDMAkghHAJIIAAAAAAAAAAAAAAEEKP8KADYAMAAlACAALQAgABWscMjJwDMAAAADAAEADAAHBjIzR9NZ/wUADAAHAQAAAAAA/yUABQACkwIZAB8ACgABNgAwACUAIAAtACAAFaxwyMnANACSCEcAkggAAAAAAAAAAAAAAQQs/woANgAwACUAIAAtACAAFaxwyMnANAAAAAMAAQAMAAcHMjNhy/P/BQAMAAcBAAAAAAD/JQAFAAKTAhkAIAAKAAE2ADAAJQAgAC0AIAAVrHDIycA1AJIIRwCSCAAAAAAAAAAAAAABBDD/CgA2ADAAJQAgAC0AIAAVrHDIycA1AAAAAwABAAwABwgyM9htzf8FAAwABwEAAAAAAP8lAAUAApMCGQAhAAoAATYAMAAlACAALQAgABWscMjJwDYAkghHAJIIAAAAAAAAAAAAAAEENP8KADYAMAAlACAALQAgABWscMjJwDYAAAADAAEADAAHCTIzjtlz/wUADAAHAQAAAAAA/yUABQACkwINACIABAABFaxwyMnAMQCSCDsAkggAAAAAAAAAAAAAAQQd/wQAFaxwyMnAMQAAAAMAAQAMAAcEAAAVYIL/BQAMAAcAAAD/////JQAFAAKTAg0AIwAEAAEVrHDIycAyAJIIOwCSCAAAAAAAAAAAAAABBCH/BAAVrHDIycAyAAAAAwABAAwABwUAAOlxMv8FAAwABwAAAP////8lAAUAApMCDQAkAAQAARWscMjJwDMAkgg7AJIIAAAAAAAAAAAAAAEEJf8EABWscMjJwDMAAAADAAEADAAHBgAAGWsk/wUADAAHAAAA/////yUABQACkwINACUABAABFaxwyMnANACSCDsAkggAAAAAAAAAAAAAAQQp/wQAFaxwyMnANAAAAAMAAQAMAAcHAAAPntX/BQAMAAcAAAD/////JQAFAAKTAg0AJgAEAAEVrHDIycA1AJIIOwCSCAAAAAAAAAAAAAABBC3/BAAVrHDIycA1AAAAAwABAAwABwgAAKArk/8FAAwABwAAAP////8lAAUAApMCDQAnAAQAARWscMjJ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", "gpost": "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", "spre": "CQgQAAAGEABaT80HyQACAAYIAAANAAIAAQAMAAIAZAAPAAIAAQARAAIAAAAQAAgA/Knx0k1iUD9fAAIAAQAqAAIAAAArAAIAAACCAAIAAQCAAAgAAAAAAAAAAAAlAgQAAQDgAYEAAgDBBBQAAAAVAAAAgwACAAAAhAACAAAAJgAIAAAAAAAAAOg/JwAIAAAAAAAAAOg/KAAIAAAAAAAAAPA/KQAIAAAAAAAAAPA/oQAiAAEAZAABAAEAAQACACwBLAEAAAAAAADgPwAAAAAAAOA/AQCcCCYAnAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAABVAAIACAB9AAwAAAAAANsUDwACAAAAfQAMAAEAAwBtEA8AAgAAAH0ADAAEAAkASQwPAAIAAAB9AAwACgAKAJIUDwACAAAA", "spost": "7ABQAA8AAvBIAAAAEAAI8AgAAAABAAAAAgQAAA8AA/AwAAAADwAE8CgAAAABAAnwEAAAAAAAAAAAAAAAAAAAAAAAAAACAArwCAAAAAAEAAAFAAAAPgISALYGAAAAAEAAAAAAAFUAAAAAAIsIEACLCAAAAAAAAAAAAAAAAAIAoAAEABEAFAAdAA8AAzQABwAAAAEANAA0AAcH7wAGABAANwAAALIBEgAAAAAAAAAAAAAA/////wIAAAC+AVUAgwEMAAEAAAABAAAAAQAAAAEAAAAvAAAAFxYBAACgzHzFKABDACkAAACgzHzFKABGAEMAKQAAAKDMfMUAAKDMfMUoAEYAKQAAAAQAAQABAAEACQAJAL4BvwCDAQwAAQAAAAEAAAABAAAAAQAAAJkAAAAXSwEAADTXNLsAADIAUK0AsygA/MgErDgAKQAAADIAUK0AsygAfMUErDkAKQAAADIAUK0AsygA/MgErC0A4MIozAiuFdYpAAAAMgBQrQCzKAB8xQSsLQDgwijMCK4V1ikAAAAAray5rMA0u8HJAAAyAFCtALMoAPzIBKwtAHSsnMwpAAAAMgBQrQCzKAB8xQSsLQB0rJzMKQAAAKTSAQABADUAAgACAGcIFwBnCAAAAAAAAAAAAAACAAH/////A0QAAAoAAAA="};</script>
+<script>
+const WEB=1;
+{
+const DEF_STAFF=[];
+const DAY="2교대(주간8)",NIGHT="2교대(야간9)",WD="일월화수목금토";
+const PRE=[["주간","06:30","16:00"],["주간+잔업","06:30","18:00"],["야간","16:00","02:30"],["휴무","",""]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const S={start:"",end:"",staff:ld("gt-staff",typeof WEB!=="undefined"?[]:DEF_STAFF),photos:[],data:{},cur:null};let seq=0;
+const SIG=ld("gt-sigs",{}),PAT=ld("gt-pat",{});
+const normT=t=>{t=String(t||"").trim();if(!t)return"";const m=t.match(/^(\d{1,2})\D?(\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return null;return pad(+m[1])+":"+m[2]};
+const shiftOf=t=>!t?"":(+t.slice(0,2)<12?DAY:NIGHT);
+const nameOf=sb=>(S.staff.find(s=>s[0]===sb)||[,sb])[1];
+
+/* ---------- 기간 ---------- */
+function dates(){const o=[];if(!S.start||!S.end)return o;let d=parse(S.start);const e=parse(S.end);for(let g=0;d<=e&&g<62;g++){o.push(new Date(d));d.setDate(d.getDate()+1)}return o}
+function months(){return[...new Set(dates().map(d=>iso(d).slice(0,7)))]}
+function quick(q){const t=new Date();t.setHours(0,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-(t.getDay()+6)%7);let s=new Date(mon),e=new Date(mon);
+  if(q==="this")e.setDate(mon.getDate()+6);else if(q==="month"){s=new Date(t.getFullYear(),t.getMonth(),1);e=t}else{s.setDate(mon.getDate()-(q==="last2"?14:7));e.setDate(mon.getDate()-1)}
+  setRange(iso(s),iso(e))}
+function setRange(a,b){S.start=a;S.end=b;$("dS").value=a;$("dE").value=b;const ds=dates(),ms=months();
+  $("rangeInfo").textContent=ds.length?`${ds.length}일. 확인서의 일자 번호(1~31)를 이 기간 날짜에 맞춰 넣습니다.`+(ms.length>1?" 기간이 두 달에 걸쳐 있어요. 사진마다 몇 월 확인서인지 골라 주세요.":""):"기간을 정해 주세요.";
+  sv("gt-range",[a,b]);for(const p of S.photos){if(!ms.includes(p.month))p.month=pickMonth()}reapplyAll()}
+function pickMonth(){const c={};for(const d of dates()){const k=iso(d).slice(0,7);c[k]=(c[k]||0)+1}return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||""}
+
+/* ---------- 파일 → 이미지 (사진·PDF) ---------- */
+function loadImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("이미지를 열 수 없어요 (HEIC는 JPG로 바꿔 주세요)"));im.src=u})}
+async function pdfImages(file){const buf=new Uint8Array(await file.arrayBuffer());const txt=new TextDecoder("latin1").decode(buf);const out=[];let i=0;
+  while((i=txt.indexOf("/DCTDecode",i))>=0){const ds=txt.lastIndexOf("<<",i),st=txt.indexOf("stream",i);if(st<0)break;const dict=txt.slice(ds,st);
+    let a=st+6;if(txt[a]==="\r")a++;if(txt[a]==="\n")a++;let e=txt.indexOf("endstream",a);if(e<0)break;while(e>a&&(txt[e-1]==="\n"||txt[e-1]==="\r"))e--;
+    const w=+(dict.match(/\/Width\s+(\d+)/)||[])[1]||0;if(w>=600)out.push(new Blob([buf.slice(a,e)],{type:"image/jpeg"}));i=e}
+  return out}
+async function addFiles(list){const added=[];
+  for(const f of list){if(!f)continue;const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name||"");
+    if(isPdf){let imgs=[];try{imgs=await pdfImages(f)}catch(e){}if(!imgs.length){note(`${f.name}: 이 PDF는 읽을 수 없는 형식이에요. 스캐너 PDF나 사진으로 넣어 주세요.`);continue}
+      imgs.forEach((b,k)=>added.push({blob:b,name:`${f.name} ${k+1}쪽`,page:k}))}
+    else if(/^image\//.test(f.type)||/\.(jpe?g|png|bmp|webp|heic|heif)$/i.test(f.name||""))added.push({blob:f,name:f.name||"붙여넣은 사진"})}
+  const ps=[];for(const a of added){const p={id:"p"+(++seq),name:a.name,page:a.page,rot:0,sb:"",auto:"",month:pickMonth(),status:"읽는 중…",cls:""};S.photos.push(p);ps.push([p,a.blob])}
+  renderPhotos();
+  for(const[p,b]of ps){try{p.img=await loadImg(b);await new Promise(r=>setTimeout(r,15));detect(p,true)}catch(e){p.status=e.message;p.cls="bad"}renderPhotos()}
+  autoAssign(ps.map(x=>x[0]));reapplyAll()}
+function note(t){$("mailNote").textContent=t}
+
+/* ---------- 인식 ---------- */
+function detect(p,tryRot){let best=null;for(const r of tryRot?[p.rot,p.rot+90,p.rot+270]:[p.rot]){const G=ENG.gray(p.img,2400,r);const q=ENG.corners(G);if(!best||q.score>best.q.score)best={G,q,r};if(q.score>=12)break}
+  p.G=best.G;p.q=best.q;p.rot=best.r;process(p)}
+function process(p){p.R=ENG.rectify(p.G,p.q);p.sig=ENG.nameSig(p.G,p.q);const all=[...Array(31)].map((_,i)=>i+1);p.sheet=ENG.readSheet(p.R,all);
+  const ok=(p.q.score||0)>=8;p.found=ok}
+function patOf(r){return r.in?(shiftOf(r.in)===DAY?(r.out==="18:00"?"E":"D"):"N"):"O"}
+function scorePerson(p,sb){let sim=null;for(const v of SIG[sb]||[]){let s=0;for(let i=0;i<v.length;i++)s+=v[i]*p.sig[i];if(sim==null||s>sim)sim=s}
+  let agree=null;const pm=(PAT[sb]||{})[p.month];if(pm){let n=0,ok=0;for(const d in pm){const r=p.sheet[d];if(!r)continue;n++;if(patOf(r)===pm[d])ok++}if(n>=4)agree=ok/n}
+  if(sim==null&&agree==null)return null;return(sim??.5)*.6+(agree??.5)*.4+(agree===1?.1:0)}
+function autoAssign(list){const used=new Set(S.photos.filter(p=>p.sb&&!list.includes(p)).map(p=>p.sb));const cand=[];
+  for(const p of list){if(!p.sig||p.sb)continue;for(const[sb]of S.staff){const sc=scorePerson(p,sb);if(sc!=null)cand.push([sc,p,sb])}}
+  cand.sort((a,b)=>b[0]-a[0]);const done=new Set();
+  for(const[sc,p,sb]of cand){if(done.has(p)||used.has(sb))continue;const others=cand.filter(c=>c[1]===p&&c[2]!==sb).map(c=>c[0]);const second=others.length?Math.max(...others):0;
+    if(sc>=.72&&sc-second>=.04){p.sb=sb;p.auto="자동";done.add(p);used.add(sb)}}}
+function applyPhoto(p){if(!p.R)return;if(!p.sb){p.status=p.found?"대상자를 골라 주세요 (처음 한 번)":"표를 못 찾았어요 → 눌러서 모서리 맞추기";p.cls="bad";return}
+  const rows=(S.data[p.sb]=S.data[p.sb]||{});let n=0,o=0;
+  for(const d of dates()){if(iso(d).slice(0,7)!==p.month)continue;const k=iso(d);if(rows[k]&&rows[k].manual)continue;const r=p.sheet[d.getDate()];
+    rows[k]={in:r.in,out:r.out,why:r.why||"",crop:ENG.cropURL(p.R,d.getDate(),[1,2,3,4,5,6]),src:p.id};if(r.in){n++;if(r.out==="18:00")o++}}
+  p.status=`${p.auto?"자동 지정 · ":""}${n}일 근무`+(o?` (잔업 ${o})`:"")+(p.found?"":" · 표 위치 확인 필요");p.cls=p.found?"ok":"bad"}
+function reapplyAll(){for(const sb in S.data)for(const k in S.data[sb])if(S.data[sb][k].src)delete S.data[sb][k];for(const p of S.photos)applyPhoto(p);renderAll()}
+function learn(){ // 확정된 결과를 다음 번 자동 지정용으로 저장
+  for(const p of S.photos){if(!p.sb||!p.sig)continue;const L=(SIG[p.sb]=SIG[p.sb]||[]);if(!L.some(v=>v.every((x,i)=>Math.abs(x-p.sig[i])<1e-3))){L.push(p.sig);if(L.length>8)L.shift()}
+    const m=(PAT[p.sb]=PAT[p.sb]||{});const mm=(m[p.month]=m[p.month]||{});for(let d=1;d<=31;d++){const r=p.sheet[d];if(!r)continue;const k=p.month+"-"+pad(d);const c=cell(p.sb,k);mm[d]=c.src||c.manual?patOf(c):patOf(r)}
+    for(const k of Object.keys(m).sort().slice(0,-3))delete m[k]}
+  sv("gt-sigs",SIG);sv("gt-pat",PAT)}
+function drawThumb(cv,p){const G=p.G;if(!G)return;const W=460,k=W/G.w;cv.width=W;cv.height=Math.round(G.h*k);const x=cv.getContext("2d");x.drawImage(G.canvas,0,0,cv.width,cv.height);drawGrid(x,p.q,k,1)}
+function drawGrid(x,q,k,lw){const T=ENG.homog(q);const P=(u,v)=>{const[a,b]=T(u,v);return[a*k,b*k]};x.strokeStyle="rgba(18,170,90,.85)";x.lineWidth=lw;
+  const line=(a,b)=>{x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()};
+  for(const u of ENG.COLX.slice(0,8))line(P(u,0),P(u,1));line(P(1,0),P(1,1));line(P(0,0),P(1,0));for(let r=0;r<=31;r++){const v=ENG.V0+r*ENG.RH;line(P(0,v),P(1,v))}
+  x.lineWidth=lw*2.5;x.strokeStyle="#0a8f4e";x.beginPath();q.forEach((c,i)=>x[i?"lineTo":"moveTo"](c[0]*k,c[1]*k));x.closePath();x.stroke()}
+
+/* ---------- 모서리 편집 ---------- */
+let edP=null,edQ=null,drag=-1,edK=1;
+function openEd(p){if(!p.G)return;edP=p;edQ=p.q.map(c=>c.slice());$("dlg").showModal();drawEd()}
+function drawEd(){const cv=$("ed"),G=edP.G;const maxW=Math.min(innerWidth*.92,1100),maxH=innerHeight*.74;edK=Math.min(maxW/G.w,maxH/G.h);cv.width=Math.round(G.w*edK);cv.height=Math.round(G.h*edK);
+  const x=cv.getContext("2d");x.drawImage(G.canvas,0,0,cv.width,cv.height);drawGrid(x,edQ,edK,1);
+  edQ.forEach(([a,b])=>{x.beginPath();x.arc(a*edK,b*edK,12,0,7);x.fillStyle="rgba(255,120,0,.35)";x.fill();x.lineWidth=2.5;x.strokeStyle="#ff6a00";x.stroke()})}
+const evPt=e=>{const r=$("ed").getBoundingClientRect();return[(e.clientX-r.left)*($("ed").width/r.width)/edK,(e.clientY-r.top)*($("ed").height/r.height)/edK]};
+$("ed").addEventListener("pointerdown",e=>{const[a,b]=evPt(e);let bd=1e9;edQ.forEach(([x,y],i)=>{const d=Math.hypot(x-a,y-b);if(d<bd){bd=d;drag=i}});if(bd*edK>70)drag=-1;else{$("ed").setPointerCapture(e.pointerId);edQ[drag]=[a,b];drawEd()}});
+$("ed").addEventListener("pointermove",e=>{if(drag<0)return;edQ[drag]=evPt(e);drawEd()});
+$("ed").addEventListener("pointerup",()=>drag=-1);
+$("applyC").addEventListener("click",()=>{edP.q=edQ;edP.q.score=99;process(edP);$("dlg").close();reapplyAll()});
+$("autoC").addEventListener("click",()=>{edQ=ENG.corners(edP.G);drawEd()});
+$("closeC").addEventListener("click",()=>$("dlg").close());
+for(const[id,d]of[["rotL",-90],["rotR",90]])$(id).addEventListener("click",()=>{edP.rot+=d;detect(edP,false);edQ=edP.q.map(c=>c.slice());drawEd();reapplyAll()});
+
+/* ---------- 화면 ---------- */
+function renderPhotos(){const ms=months();$("photos").innerHTML=S.photos.map(p=>`<div class="ph${p.sb?"":" need"}">
+  <canvas data-ed="${p.id}" title="눌러서 모서리 조정"></canvas><div class="mut">${esc(p.name)}</div>
+  <select data-sb="${p.id}"><option value="">▼ 대상자 선택</option>${S.staff.map(([sb,nm])=>`<option value="${esc(sb)}"${p.sb===sb?" selected":""}>${esc(nm)} (${esc(sb)})</option>`).join("")}</select>
+  ${ms.length>1?`<select data-mo="${p.id}">${ms.map(m=>`<option value="${m}"${p.month===m?" selected":""}>${+m.slice(5)}월 확인서</option>`).join("")}</select>`:""}
+  <div class="st ${p.cls}">${esc(p.status)}</div>
+  <div class="row"><button class="sm" data-edit="${p.id}">모서리 조정</button><button class="sm" data-del="${p.id}">빼기</button></div></div>`).join("");
+  for(const p of S.photos){const cv=document.querySelector(`canvas[data-ed="${p.id}"]`);if(cv)drawThumb(cv,p)}}
+function cell(sb,k){return(S.data[sb]||{})[k]||{in:"",out:""}}
+function setCell(sb,k,v){const o=cell(sb,k);(S.data[sb]=S.data[sb]||{})[k]={...o,...v,why:"",manual:1,src:undefined}}
+function renderTabs(){const ds=dates();if(!S.cur||!S.staff.some(s=>s[0]===S.cur))S.cur=(S.staff[0]||[])[0];
+  $("tabs").innerHTML=S.staff.map(([sb,nm])=>{const n=ds.filter(d=>cell(sb,iso(d)).in).length,has=S.photos.some(p=>p.sb===sb);
+    return`<button class="tab${sb===S.cur?" on":""}" data-tab="${esc(sb)}"><span>${esc(nm)}</span><small>${esc(sb)} · ${n}일${has?"":" · 사진 없음"}</small></button>`}).join("")}
+function renderTable(){const sb=S.cur;$("tb").innerHTML=dates().map(d=>{const k=iso(d),c=cell(sb,k),sh=shiftOf(c.in),w=d.getDay();
+  return`<tr class="${w===0||w===6?"we":""}" data-k="${k}"><td class="d">${d.getMonth()+1}/${d.getDate()} (${WD[w]})</td>
+  <td class="crop">${c.crop?`<img src="${c.crop}" alt="">`:""}${c.why?`<div class="why">${esc(c.why)}</div>`:""}</td>
+  <td><input class="tm" data-f="in" inputmode="numeric" maxlength="5" placeholder="휴무" value="${esc(c.in)}"></td><td class="${c.out==="18:00"?"ot":""}"><input class="tm" data-f="out" inputmode="numeric" maxlength="5" placeholder="" value="${esc(c.out)}"></td>
+  <td>${sh?`<span class="sh ${sh===DAY?"d":"n"}">${sh}</span>`:`<span class="mut">휴무</span>`}</td>
+  <td><div class="pre">${PRE.map((p,i)=>`<button class="sm" data-p="${i}">${p[0]}</button>`).join("")}</div></td></tr>`}).join("")||`<tr><td colspan="6" class="mut">기간을 먼저 정해 주세요.</td></tr>`}
+function rows(){const o=[];for(const[sb]of S.staff)for(const d of dates()){const c=cell(sb,iso(d));if(c.in)o.push({sb,k:iso(d),sh:shiftOf(c.in),in:c.in,out:c.out})}return o}
+function renderSum(){const r=rows();$("nRows").textContent=r.length;$("nPpl").textContent=new Set(r.map(x=>x.sb)).size;$("nOT").textContent=r.filter(x=>x.out==="18:00").length;
+  $("perP").textContent=S.staff.map(([sb,nm])=>{const m=r.filter(x=>x.sb===sb);return`${nm} ${m.length}일`}).join(" · ");
+  const noPh=S.staff.filter(([sb])=>!S.photos.some(p=>p.sb===sb)&&!dates().some(d=>cell(sb,iso(d)).in)).map(s=>s[1]);const un=S.photos.filter(p=>!p.sb).length;const w=[];
+  if(un)w.push(`대상자가 정해지지 않은 사진이 ${un}장 있어요 (처음 한 번은 직접 골라 주세요).`);if(noPh.length&&S.photos.length)w.push(`사진이 없는 사람: ${noPh.join(", ")}`);
+  if(!S.staff.length)w.unshift("처음 사용: 맨 아래 「대상자 관리」에 사번,이름을 입력해 주세요.");$("warn").innerHTML=w.map(t=>`<div class="warnbox">${esc(t)}</div>`).join("")}
+function renderAll(){renderPhotos();renderTabs();renderTable();renderSum();saveDraft()}
+function saveDraft(){const d={};for(const sb in S.data){d[sb]={};for(const k in S.data[sb]){const c=S.data[sb][k];if(c.manual)d[sb][k]={in:c.in,out:c.out}}}sv("gt-manual",d)}
+
+/* ---------- 엑셀 · 메일 ---------- */
+const XS=k=>(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10))-Date.UTC(1899,11,30))/864e5;
+const TS=t=>{if(!t)return null;const[h,m]=t.split(":").map(Number);return(h*60+m)/1440};
+const fname=()=>`상주원근태관리_${S.start.replaceAll("-","")}-${S.end.replaceAll("-","")}.xls`;
+function makeXls(){const r=rows();if(!r.length){note("내보낼 근무 행이 없어요.");return null}learn();
+  return new File([XLSW.build(TPL,r.map(x=>[x.sb,XS(x.k),x.sh,TS(x.in),TS(x.out)]))],fname(),{type:"application/vnd.ms-excel"})}
+function download(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
+function mailBody(){const r=rows();return`상주원 근태 (${S.start} ~ ${S.end})\n총 ${r.length}행\n`+S.staff.map(([sb,nm])=>{const m=r.filter(x=>x.sb===sb);return`- ${nm}(${sb}): ${m.length}일`+(m.some(x=>x.out==="18:00")?`, 잔업 ${m.filter(x=>x.out==="18:00").length}일`:"")}).join("\n")}
+$("bDl").addEventListener("click",()=>{try{const f=makeXls();if(f){download(f);note(`${f.name} 저장됨`)}}catch(e){note("엑셀 만들기 실패: "+e.message)}});
+$("bMail").addEventListener("click",async()=>{let f;try{f=makeXls()}catch(e){note("엑셀 만들기 실패: "+e.message);return}if(!f)return;
+  const to=$("mailTo").value.trim();sv("gt-mail",to);const subj=`[상주원근태] ${S.start} ~ ${S.end}`;
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:subj,text:mailBody()});note("공유 창에서 메일 앱을 고르면 엑셀이 첨부된 채로 보내집니다."+(to?` 받는 사람: ${to}`:""));return}catch(e){if(e.name==="AbortError"){note("공유를 취소했어요.");return}}}
+  download(f);setTimeout(()=>{location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(mailBody()+"\n\n(첨부: "+f.name+")")}`},800);
+  note(`엑셀을 저장했고 메일 앱을 열었어요. 방금 받은 ${f.name} 파일을 첨부해서 보내 주세요.`)});
+function alertBox(t){note(t)}
+$("bReset").addEventListener("click",()=>{S.photos=[];S.data={};sv("gt-manual",{});renderAll()});
+
+/* ---------- 이벤트 ---------- */
+document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>quick(b.dataset.q)));
+$("dS").addEventListener("change",e=>setRange(e.target.value,S.end));$("dE").addEventListener("change",e=>setRange(S.start,e.target.value));
+$("file").addEventListener("change",e=>{addFiles([...e.target.files]);e.target.value=""});
+const dz=$("drop");["dragenter","dragover"].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add("over")}));
+["dragleave","drop"].forEach(t=>dz.addEventListener(t,()=>dz.classList.remove("over")));dz.addEventListener("drop",e=>{e.preventDefault();addFiles([...e.dataTransfer.files])});
+document.addEventListener("paste",e=>{const fs=[...((e.clipboardData||{}).items||[])].filter(i=>i.kind==="file").map(i=>i.getAsFile());if(fs.length){e.preventDefault();addFiles(fs)}});
+$("photos").addEventListener("change",e=>{const t=e.target;const p=S.photos.find(x=>x.id===(t.dataset.sb||t.dataset.mo));if(!p)return;
+  if(t.dataset.sb!==undefined){p.sb=t.value;p.auto="";if(p.sb){S.cur=p.sb;for(const q of S.photos)if(q!==p&&q.sb===p.sb){q.sb="";q.auto=""}}}else p.month=t.value;reapplyAll()});
+$("photos").addEventListener("click",e=>{const t=e.target.closest("[data-ed],[data-edit],[data-del]");if(!t)return;const id=t.dataset.ed||t.dataset.edit||t.dataset.del;const p=S.photos.find(x=>x.id===id);if(!p)return;
+  if(t.dataset.del){S.photos=S.photos.filter(x=>x!==p);reapplyAll()}else openEd(p)});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){S.cur=b.dataset.tab;renderTabs();renderTable()}});
+$("tb").addEventListener("change",e=>{const i=e.target.closest("input[data-f]");if(!i)return;const k=i.closest("tr").dataset.k;const v=normT(i.value);if(i.value&&v===null){i.style.borderColor="#c2410c";return}
+  const c=cell(S.cur,k);const nv={in:c.in,out:c.out,[i.dataset.f]:v};if(i.dataset.f==="in"&&!v)nv.out="";setCell(S.cur,k,nv);renderTabs();renderTable();renderSum();saveDraft()});
+$("tb").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const k=b.closest("tr").dataset.k;const p=PRE[+b.dataset.p];setCell(S.cur,k,{in:p[1],out:p[2]});renderTabs();renderTable();renderSum();saveDraft()});
+$("staffTxt").value=S.staff.map(s=>s.join(",")).join("\n");
+$("bStaff").addEventListener("click",()=>{const L=$("staffTxt").value.split(/\n/).map(l=>l.split(/[,\t]/).map(x=>x.trim())).filter(x=>/^\d+$/.test(x[0]||"")&&x[1]);
+  if(!L.length){$("staffMsg").textContent="형식: 사번,이름 (한 줄에 한 명)";return}S.staff=L;sv("gt-staff",L);$("staffMsg").textContent=`${L.length}명 저장됨`;renderAll()});
+$("mailTo").value=ld("gt-mail","");for(const ev of["input","change"])$("mailTo").addEventListener(ev,e=>{sv("gt-mail",e.target.value.trim());$("mailSaved").textContent=e.target.value.trim()?"✓ 저장됨 (다음에 열어도 유지)":""});if($("mailTo").value)$("mailSaved").textContent="✓ 저장됨";
+const man=ld("gt-manual",{});for(const sb in man){S.data[sb]={};for(const k in man[sb])S.data[sb][k]={...man[sb][k],manual:1}}
+if(!S.staff.length){document.querySelector("details").open=true;$("staffMsg").textContent="처음 한 번: 대상자를 입력하고 [대상자 저장]을 눌러 주세요. 이 기기에만 저장됩니다.";$("warn").innerHTML='<div class="warnbox">처음 사용: 맨 아래 「대상자 관리」에 사번,이름을 입력해 주세요.</div>'}
+const rg=ld("gt-range",null);if(rg&&rg[0])setRange(rg[0],rg[1]);else quick("last");
+}
+
+</script>
+</body>
+</html>
