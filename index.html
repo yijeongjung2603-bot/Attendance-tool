@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>상주원 근태 변환기</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16191d"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f4f5f3;--card:#fff;--ink:#16191d;--mut:#69707a;--line:#dfe2e5;--acc:#127a4a;--accL:#e3f4ea;--warn:#c2410c;--warnL:#fff1e6;--night:#2c3a73;--nightL:#e7eafb}
 *{box-sizing:border-box;min-width:0}
@@ -15,7 +16,7 @@ main{max-width:1280px;margin:0 auto;padding:18px max(3vw,12px) 60px;display:grid
 h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 h2 i{font-style:normal;background:var(--acc);color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{font:inherit;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button,.btn{font:inherit;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 button:hover{border-color:#aab}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button.sm{min-height:30px;padding:0 9px;font-size:13px}button:disabled{opacity:.4;cursor:default}
 input,select,textarea{font:inherit;min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
@@ -62,7 +63,8 @@ details summary{cursor:pointer;color:var(--mut)}
 <body>
 <header>
   <h1>상주원 근태 변환기</h1>
-  <p>출·퇴근 확인서 사진 → 근태관리 업로드용 엑셀(.xls). 인터넷 없이 이 PC 안에서만 처리됩니다.</p>
+  <p>출·퇴근 확인서 사진 → 근태관리 업로드용 엑셀(.xls). 사진은 이 기기 안에서만 처리됩니다.</p>
+  <div class="row" style="margin-top:10px"><button class="pri" id="bInstall" hidden>📲 앱으로 설치</button><span id="installTip" style="font-size:13px;color:#c9cdd2">크롬 메뉴(⋮) → 「앱 설치」 또는 「홈 화면에 추가」로 앱처럼 쓸 수 있어요.</span></div>
 </header>
 <main>
 <section class="card">
@@ -80,6 +82,8 @@ details summary{cursor:pointer;color:var(--mut)}
   <label class="drop" id="drop"><b>사진 또는 스캔 PDF를 넣으세요</b>
     폰: 눌러서 촬영/앨범 선택 · PC: 끌어다 놓기 또는 카카오톡에서 복사 후 <b style="display:inline;font-size:inherit">Ctrl+V</b> · 여러 장/여러 페이지 PDF 한꺼번에 가능
     <input type="file" id="file" accept="image/*,.pdf,application/pdf" multiple hidden></label>
+  <div class="row" style="margin-top:8px"><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer;background:#fff">📷 카메라로 바로 찍기<input type="file" id="cam" accept="image/*" capture="environment" hidden></label>
+  <span class="mut">앱 설치 후에는 갤러리·카톡에서 사진 선택 → 공유 → 「근태변환기」로도 넣을 수 있어요.</span></div>
   <div class="photos" id="photos"></div>
   <p class="mut">대상자는 이전에 처리한 확인서의 이름 글씨·근무 기록과 비교해 자동으로 정해집니다. <b>처음 한 번만</b> 사진마다 대상자를 골라 주면, 다음부터는 알아서 맞춥니다. 초록 격자가 표와 어긋나 보이면 사진을 눌러 네 모서리를 맞춰 주세요.</p>
 </section>
@@ -352,6 +356,9 @@ const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const S={start:"",end:"",staff:ld("gt-staff",typeof WEB!=="undefined"?[]:DEF_STAFF),photos:[],data:{},cur:null};let seq=0;
 const SIG=ld("gt-sigs",{}),PAT=ld("gt-pat",{});
+const BASE_SIG={"ac644209":[[0.2801,0.4052,0.4052,0.3218,0.2176,0.1394,0.0195,-0.0586,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,0.0665,0.1186,0.0612,0.0508,0.0821,0.0717,-0.0065,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,0.1342,0.1759,0.1446,0.202,0.2228,0.1342,0.0039,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638,-0.0638],[0.3223,0.3626,0.3324,0.3726,0.3123,0.1512,0.0003,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,0.0254,0.0355,-0.0048,0.0053,0.0506,0.0456,-0.0198,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,0.1412,0.1462,0.1563,0.2468,0.2418,0.1361,0.0053,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601,-0.0601]],"7324ab9a":[[0.0901,0.1505,0.118,0.0762,0.1041,0.0669,-0.0166,0.0159,0.0994,0.1226,0.1273,0.1783,0.2016,0.1087,-0.0213,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.012,0.0391,0.0251,0.0112,0.0298,-0.0213,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,0.1876,0.3269,0.429,0.4105,0.2619,0.0994,-0.0259,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723,-0.0723],[-0.0319,0.0363,0.0533,0.0431,0.0465,0.0227,-0.0353,-0.008,0.1113,0.1522,0.1556,0.1862,0.1862,0.1351,0.009,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,0.0193,0.101,0.067,0.0431,0.0465,-0.0114,-0.0625,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,0.2101,0.3498,0.3498,0.3839,0.343,0.1931,0.0261,-0.0659,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727,-0.0727]],"92d60328":[[-0.0558,0.0191,0.0566,0.077,0.0736,-0.0013,-0.066,-0.0762,-0.0898,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.1035,-0.0456,0.0804,0.1314,0.1076,0.1723,0.1349,0.0566,0.0668,0.0055,-0.0796,-0.1035,-0.1035,-0.1001,-0.0762,-0.0456,-0.049,-0.066,-0.0456,-0.032,-0.0728,-0.1035,-0.1035,-0.1035,-0.1035,-0.0286,0.1144,0.1349,0.0872,0.1417,0.1621,0.1314,0.1008,-0.0183,-0.1035,-0.0252,0.1485,0.254,0.2608,0.254,0.2574,0.2778,0.2506,0.1212,-0.0252,-0.0932,-0.1035,-0.1035,-0.1035],[-0.0363,0.0507,0.0621,0.0432,0.0507,0.0091,-0.0477,-0.0591,-0.0818,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.1045,-0.0704,0.028,0.1038,0.1189,0.2211,0.1984,0.081,0.0735,0.028,-0.0666,-0.1045,-0.1045,-0.1045,-0.1007,-0.0818,-0.0666,-0.078,-0.0401,0.0053,-0.0515,-0.1045,-0.1045,-0.1045,-0.1045,-0.0136,0.1719,0.1871,0.0962,0.1341,0.1227,0.0773,0.0697,-0.0288,-0.1045,-0.0401,0.0924,0.206,0.259,0.2287,0.2211,0.2628,0.2666,0.1871,0.0167,-0.0931,-0.1045,-0.1045,-0.1045]],"ef3c1a1a":[[-0.0161,0.0787,0.1599,0.205,0.1463,0.0065,-0.0838,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.1018,-0.0748,-0.0296,0.0741,0.0741,0.0335,0.1057,0.1599,0.1509,0.0651,-0.0567,-0.0883,-0.0748,-0.0657,-0.0567,-0.0342,0.0019,-0.0296,-0.0522,-0.0071,-0.0206,-0.0793,-0.1018,-0.1018,-0.1018,-0.1018,-0.0703,0.038,0.0967,0.011,0.011,0.0741,0.029,-0.0161,-0.0612,-0.0703,0.0471,0.1734,0.2366,0.3223,0.3675,0.2908,0.205,0.1779,0.1148,-0.0251,-0.1018,-0.1018,-0.1018],[-0.0432,0.045,0.1331,0.2006,0.2161,0.1072,-0.0432,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.1003,-0.0795,-0.064,0.0035,0.0553,0.0294,0.0968,0.1746,0.0968,0.0242,-0.0432,-0.0951,-0.0847,-0.0692,-0.064,-0.0536,-0.0277,-0.0484,-0.0795,-0.0484,-0.0277,-0.0692,-0.1003,-0.1003,-0.1003,-0.1003,-0.0847,-0.0484,0.0242,0.0553,0.0294,0.0709,0.1591,0.1695,0.0346,-0.0847,-0.0173,0.1331,0.2213,0.2576,0.2991,0.3095,0.2265,0.2006,0.185,0.019,-0.0951,-0.1003,-0.1003]],"038d48bf":[[0.0544,0.2612,0.2354,0.1888,0.2561,0.194,0.1268,0.1268,0.0595,-0.0387,-0.0853,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0335,0.044,0.0078,-0.0697,-0.0646,0.0699,0.2095,0.1423,0.0647,0.1216,0.0854,-0.0335,-0.0853,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,0.013,0.2095,0.1992,0.0027,-0.0594,0.0544,0.1888,0.1733,0.1268,0.2354,0.2302,0.0337,-0.0801,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904,-0.0904],[0.0107,0.2194,0.2611,0.1777,0.2194,0.2403,0.1933,0.1724,0.0942,-0.0206,-0.078,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0519,0.0212,0.0212,-0.0467,-0.078,-0.0049,0.1307,0.1203,0.0525,0.1098,0.0942,-0.031,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0414,0.1046,0.162,0.0212,-0.0519,0.1098,0.2924,0.2246,0.1464,0.2403,0.1985,0.0212,-0.0727,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884,-0.0884]]}; // 미리 넣어 둔 이름 글씨 기준(사번은 변환값으로만 저장)
+const fnv=s=>{let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")};
+const refs=sb=>(SIG[sb]||[]).concat(BASE_SIG[fnv(sb)]||[]);
 const normT=t=>{t=String(t||"").trim();if(!t)return"";const m=t.match(/^(\d{1,2})\D?(\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return null;return pad(+m[1])+":"+m[2]};
 const shiftOf=t=>!t?"":(+t.slice(0,2)<12?DAY:NIGHT);
 const nameOf=sb=>(S.staff.find(s=>s[0]===sb)||[,sb])[1];
@@ -391,14 +398,14 @@ function detect(p,tryRot){let best=null;for(const r of tryRot?[p.rot,p.rot+90,p.
 function process(p){p.R=ENG.rectify(p.G,p.q);p.sig=ENG.nameSig(p.G,p.q);const all=[...Array(31)].map((_,i)=>i+1);p.sheet=ENG.readSheet(p.R,all);
   const ok=(p.q.score||0)>=8;p.found=ok}
 function patOf(r){return r.in?(shiftOf(r.in)===DAY?(r.out==="18:00"?"E":"D"):"N"):"O"}
-function scorePerson(p,sb){let sim=null;for(const v of SIG[sb]||[]){let s=0;for(let i=0;i<v.length;i++)s+=v[i]*p.sig[i];if(sim==null||s>sim)sim=s}
+function scorePerson(p,sb){let sim=null;for(const v of refs(sb)){let s=0;for(let i=0;i<v.length;i++)s+=v[i]*p.sig[i];if(sim==null||s>sim)sim=s}
   let agree=null;const pm=(PAT[sb]||{})[p.month];if(pm){let n=0,ok=0;for(const d in pm){const r=p.sheet[d];if(!r)continue;n++;if(patOf(r)===pm[d])ok++}if(n>=4)agree=ok/n}
-  if(sim==null&&agree==null)return null;return(sim??.5)*.6+(agree??.5)*.4+(agree===1?.1:0)}
+  if(sim==null&&agree==null)return null;if(agree==null)return sim;if(sim==null)return agree*.9;return sim*.6+agree*.4}
 function autoAssign(list){const used=new Set(S.photos.filter(p=>p.sb&&!list.includes(p)).map(p=>p.sb));const cand=[];
   for(const p of list){if(!p.sig||p.sb)continue;for(const[sb]of S.staff){const sc=scorePerson(p,sb);if(sc!=null)cand.push([sc,p,sb])}}
   cand.sort((a,b)=>b[0]-a[0]);const done=new Set();
   for(const[sc,p,sb]of cand){if(done.has(p)||used.has(sb))continue;const others=cand.filter(c=>c[1]===p&&c[2]!==sb).map(c=>c[0]);const second=others.length?Math.max(...others):0;
-    if(sc>=.72&&sc-second>=.04){p.sb=sb;p.auto="자동";done.add(p);used.add(sb)}}}
+    if(sc>=.8&&sc-second>=.05){p.sb=sb;p.auto="자동";done.add(p);used.add(sb)}}}
 function applyPhoto(p){if(!p.R)return;if(!p.sb){p.status=p.found?"대상자를 골라 주세요 (처음 한 번)":"표를 못 찾았어요 → 눌러서 모서리 맞추기";p.cls="bad";return}
   const rows=(S.data[p.sb]=S.data[p.sb]||{});let n=0,o=0;
   for(const d of dates()){if(iso(d).slice(0,7)!==p.month)continue;const k=iso(d);if(rows[k]&&rows[k].manual)continue;const r=p.sheet[d.getDate()];
@@ -495,9 +502,20 @@ $("staffTxt").value=S.staff.map(s=>s.join(",")).join("\n");
 $("bStaff").addEventListener("click",()=>{const L=$("staffTxt").value.split(/\n/).map(l=>l.split(/[,\t]/).map(x=>x.trim())).filter(x=>/^\d+$/.test(x[0]||"")&&x[1]);
   if(!L.length){$("staffMsg").textContent="형식: 사번,이름 (한 줄에 한 명)";return}S.staff=L;sv("gt-staff",L);$("staffMsg").textContent=`${L.length}명 저장됨`;renderAll()});
 $("mailTo").value=ld("gt-mail","");for(const ev of["input","change"])$("mailTo").addEventListener(ev,e=>{sv("gt-mail",e.target.value.trim());$("mailSaved").textContent=e.target.value.trim()?"✓ 저장됨 (다음에 열어도 유지)":""});if($("mailTo").value)$("mailSaved").textContent="✓ 저장됨";
+/* ---------- 앱 설치·공유로 받기 ---------- */
+let deferredInstall=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("bInstall").hidden=false});
+$("bInstall").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>0);deferredInstall=null;$("bInstall").hidden=true});
+if(matchMedia("(display-mode: standalone)").matches)$("installTip").hidden=true;
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+async function takeShared(){if(!/[?&]share=1/.test(location.search)||!("caches"in window))return;try{const c=await caches.open("gt-share");const ks=await c.keys();const fs=[];
+  for(const k of ks){const r=await c.match(k);const b=await r.blob();fs.push(new File([b],decodeURIComponent(k.url.split("/").pop().split("?")[0])||"shared.jpg",{type:b.type}));await c.delete(k)}
+  history.replaceState(null,"",location.pathname);if(fs.length)addFiles(fs)}catch(e){}}
+$("cam").addEventListener("change",e=>{addFiles([...e.target.files]);e.target.value=""});
 const man=ld("gt-manual",{});for(const sb in man){S.data[sb]={};for(const k in man[sb])S.data[sb][k]={...man[sb][k],manual:1}}
 if(!S.staff.length){document.querySelector("details").open=true;$("staffMsg").textContent="처음 한 번: 대상자를 입력하고 [대상자 저장]을 눌러 주세요. 이 기기에만 저장됩니다.";$("warn").innerHTML='<div class="warnbox">처음 사용: 맨 아래 「대상자 관리」에 사번,이름을 입력해 주세요.</div>'}
 const rg=ld("gt-range",null);if(rg&&rg[0])setRange(rg[0],rg[1]);else quick("last");
+takeShared();
 }
 
 </script>
